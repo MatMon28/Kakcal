@@ -26,6 +26,8 @@ const advancedText = {
       limitReached: 'Limit reached',
       limitExceeded: 'Limit exceeded',
       over: 'over',
+      deficitNotReached: 'Deficit target not reached',
+      surplusInProgress: 'Surplus target',
     },
     measure: {
       waist: 'Waist',
@@ -104,6 +106,8 @@ const advancedText = {
       limitReached: 'Limite raggiunto',
       limitExceeded: 'Limite superato',
       over: 'oltre',
+      deficitNotReached: 'Obiettivo deficit non raggiunto',
+      surplusInProgress: 'Obiettivo surplus',
     },
     measure: {
       waist: 'Vita',

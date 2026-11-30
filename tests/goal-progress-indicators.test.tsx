@@ -5,7 +5,9 @@ import { EnergyBalanceCards } from '../src/components/dashboard/EnergyBalanceCar
 import { MacroNutrientsOverview } from '../src/components/dashboard/MacroNutrientsOverview';
 import { SecondaryNutrientCard } from '../src/components/common/FoodMacroGrid';
 import { BorderProgressRing } from '../src/components/common/BorderProgressRing';
-import { setGoalsEnabled, updateGoal } from '../src/utils/advancedStore';
+import { BalanceBadge } from '../src/components/common/GoalBadge';
+import { HistoryView } from '../src/components/history/HistoryView';
+import { balanceGoalState, getAdvanced, setGoalsEnabled, updateBalance, updateGoal } from '../src/utils/advancedStore';
 import { deleteDatabase, resetDbForTests } from '../src/storage/idb';
 import { flushWrites } from '../src/storage/writeQueue';
 import { resetBootForTests } from '../src/storage/boot';
@@ -138,5 +140,95 @@ describe('Today goal & limit progress indicators', () => {
       expect(d.startsWith('M ')).toBe(true);
       expect(d).toContain(' 0 0 1 ');
     }
+  });
+
+  it('evaluates balanceGoalState for deficit and surplus targets', () => {
+    setGoalsEnabled(false);
+    updateBalance({ enabled: true, kind: 'deficit', kcal: 400 });
+    expect(balanceGoalState(getAdvanced(), -500)).toBeNull();
+
+    setGoalsEnabled(true);
+    updateBalance({ enabled: true, kind: 'deficit', kcal: 0 });
+    expect(balanceGoalState(getAdvanced(), -500)).toBeNull();
+
+    // Deficit target: reached when net <= -kcal; warning when deficit falls short or flips to surplus.
+    updateBalance({ enabled: true, kind: 'deficit', kcal: 400 });
+    expect(balanceGoalState(getAdvanced(), -400)).toEqual({ kind: 'deficit', kcal: 400, reached: true, warning: false });
+    expect(balanceGoalState(getAdvanced(), -550)).toEqual({ kind: 'deficit', kcal: 400, reached: true, warning: false });
+    expect(balanceGoalState(getAdvanced(), -250)).toEqual({ kind: 'deficit', kcal: 400, reached: false, warning: true });
+    expect(balanceGoalState(getAdvanced(), 120)).toEqual({ kind: 'deficit', kcal: 400, reached: false, warning: true });
+
+    // Surplus target: reached when net >= kcal; no warning while building up.
+    updateBalance({ enabled: true, kind: 'surplus', kcal: 300 });
+    expect(balanceGoalState(getAdvanced(), 300)).toEqual({ kind: 'surplus', kcal: 300, reached: true, warning: false });
+    expect(balanceGoalState(getAdvanced(), 450)).toEqual({ kind: 'surplus', kcal: 300, reached: true, warning: false });
+    expect(balanceGoalState(getAdvanced(), 150)).toEqual({ kind: 'surplus', kcal: 300, reached: false, warning: false });
+    expect(balanceGoalState(getAdvanced(), -100)).toEqual({ kind: 'surplus', kcal: 300, reached: false, warning: false });
+  });
+
+  it('renders BalanceGoalIcon inside BalanceBadge and removes BalanceTargetCard on Today and Statistics', () => {
+    setGoalsEnabled(true);
+    updateBalance({ enabled: true, kind: 'deficit', kcal: 500 });
+
+    const { container, rerender } = render(
+      <AppProvider>
+        <EnergyBalanceCards />
+        <HistoryView />
+        <BalanceBadge net={-500} tone="burned" />
+        <BalanceBadge net={-200} tone="burned" />
+        <BalanceBadge net={0} tone="burned" />
+        <BalanceBadge net={150} tone="intake" />
+      </AppProvider>,
+    );
+
+    expect(container.querySelector('[data-balance-card]')).toBeNull();
+
+    // EnergyBalanceCards + HistoryView both have default BMR deficit > 500, plus the -500 BalanceBadge
+    const reachedBadges = container.querySelectorAll('[data-balance-goal-status="reached"]');
+    expect(reachedBadges.length).toBeGreaterThanOrEqual(3);
+    expect(reachedBadges[reachedBadges.length - 1]?.querySelector('svg')).not.toBeNull();
+
+    // -200 (burned), 0 (burned), +150 (intake) all trigger warning
+    const warnings = container.querySelectorAll('[data-balance-goal-status="warning"]');
+    expect(warnings.length).toBe(3);
+    warnings.forEach((w) => expect(w.querySelector('svg')).not.toBeNull());
+
+    // Surplus goal: tick at >= 300, no icon when < 300
+    act(() => {
+      updateBalance({ enabled: true, kind: 'surplus', kcal: 300 });
+    });
+    rerender(
+      <AppProvider>
+        <BalanceBadge net={150} tone="intake" />
+        <BalanceBadge net={300} tone="intake" />
+      </AppProvider>,
+    );
+
+    expect(container.querySelectorAll('[data-balance-goal-status="warning"]').length).toBe(0);
+    const surplusReached = container.querySelectorAll('[data-balance-goal-status="reached"]');
+    expect(surplusReached.length).toBe(1);
+    expect(surplusReached[0]?.querySelector('svg')).not.toBeNull();
+
+    // No icon when goalsEnabled is false or balance.enabled is false
+    act(() => {
+      setGoalsEnabled(false);
+    });
+    rerender(
+      <AppProvider>
+        <BalanceBadge net={300} tone="intake" />
+      </AppProvider>,
+    );
+    expect(container.querySelector('[data-balance-goal-status]')).toBeNull();
+
+    act(() => {
+      setGoalsEnabled(true);
+      updateBalance({ enabled: false, kind: 'deficit', kcal: 500 });
+    });
+    rerender(
+      <AppProvider>
+        <BalanceBadge net={-500} tone="burned" />
+      </AppProvider>,
+    );
+    expect(container.querySelector('[data-balance-goal-status]')).toBeNull();
   });
 });

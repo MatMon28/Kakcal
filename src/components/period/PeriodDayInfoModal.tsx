@@ -3,6 +3,7 @@ import { Footprints, Scale, Droplets, ArrowUpRight, Sparkles } from 'lucide-reac
 import { useApp, useNavActions } from '../../context/AppContext';
 import { Modal } from '../common/Modal';
 import { FoodMacroGrid } from '../common/FoodMacroGrid';
+import { BalanceBadge } from '../common/GoalBadge';
 import { PoopIcon } from '../common/PoopIcon';
 import { BristolIcon } from '../common/BristolIcon';
 import { TrackerIcon } from '../common/TrackerIcon';
@@ -117,11 +118,7 @@ export const PeriodDayInfoModal: React.FC<PeriodDayInfoModalProps> = ({ date, on
               <span className="text-[10px] font-bold uppercase tracking-wider text-intake-accent">
                 {t.energy.intake}
               </span>
-              {netPos && (
-                <span className="kc-balance-badge kc-balance-badge-intake px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-intake-accent text-intake-soft">
-                  +{formatKcal(net)}
-                </span>
-              )}
+              {netPos && <BalanceBadge net={Math.round(net)} tone="intake" textSize="text-[10px]" />}
             </div>
             <div className="flex items-baseline gap-1 mt-1 tabular-nums">
               <span className="text-xl font-extrabold text-intake-ink">{formatKcal(intake)}</span>
@@ -134,11 +131,7 @@ export const PeriodDayInfoModal: React.FC<PeriodDayInfoModalProps> = ({ date, on
               <span className="text-[10px] font-bold uppercase tracking-wider text-activity-accent">
                 {t.energy.expenditure}
               </span>
-              {!netPos && (
-                <span className="kc-balance-badge px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-activity-accent text-activity-soft">
-                  {net === 0 ? '0' : `-${formatKcal(Math.abs(net))}`}
-                </span>
-              )}
+              {!netPos && <BalanceBadge net={Math.round(net)} tone="burned" textSize="text-[10px]" />}
             </div>
             <div className="flex items-baseline gap-1 mt-1 tabular-nums">
               <span className="text-xl font-extrabold text-activity-ink">{formatKcal(burned)}</span>

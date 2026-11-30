@@ -1,6 +1,7 @@
 import { AlertTriangle, CircleCheck } from 'lucide-react';
 import { useAdvancedText } from '../../i18n/advanced';
-import { goalState, useAdvanced } from '../../utils/advancedStore';
+import { balanceGoalState, goalState, useAdvanced } from '../../utils/advancedStore';
+import { formatKcal } from '../../utils/formatters';
 import { useSettings } from '../../context/AppContext';
 import type { GoalKey } from '../../types/advanced';
 import type { ThemeStyle } from '../../types';
@@ -165,5 +166,62 @@ export function TileGoalOverlay({
         </span>
       </span>
     </>
+  );
+}
+
+/**
+ * Inline tick / warning icon for the calorie deficit/surplus badge when an intake-vs-burned target is active.
+ */
+export function BalanceGoalIcon({ net }: { net: number }) {
+  const config = useAdvanced();
+  const text = useAdvancedText();
+  const state = balanceGoalState(config, net);
+  if (!state || (!state.reached && !state.warning)) return null;
+
+  const status = state.reached ? 'reached' : 'warning';
+  const label = state.reached ? text.goal.objectiveReached : text.goal.deficitNotReached;
+
+  return (
+    <span
+      data-balance-goal-status={status}
+      title={label}
+      aria-label={label}
+      className="inline-flex items-center shrink-0"
+    >
+      {state.reached ? (
+        <CircleCheck size={12} stroke="currentColor" strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+      ) : (
+        <AlertTriangle size={12} stroke="currentColor" strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
+/**
+ * Calorie deficit/surplus badge shown at the top-right of Intake and Burned tiles.
+ * When an intake-vs-burned target is active, renders BalanceGoalIcon next to the number.
+ */
+export function BalanceBadge({
+  net,
+  tone,
+  className = '',
+  textSize = 'text-[11px]',
+}: {
+  net: number;
+  tone: 'intake' | 'burned';
+  className?: string;
+  textSize?: string;
+}) {
+  const valueText = tone === 'intake' ? `+${formatKcal(net)}` : net === 0 ? '0' : `-${formatKcal(Math.abs(net))}`;
+
+  return (
+    <span
+      className={`kc-balance-badge ${
+        tone === 'intake' ? 'kc-balance-badge-intake bg-intake-accent text-intake-soft' : 'bg-activity-accent text-activity-soft'
+      } inline-flex items-center gap-1 px-2 py-0.5 rounded-full ${textSize} font-bold tabular-nums ${className}`}
+    >
+      <span>{valueText}</span>
+      <BalanceGoalIcon net={net} />
+    </span>
   );
 }

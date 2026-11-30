@@ -26,9 +26,8 @@ import { getTrackerValue } from '../../utils/customTrackers';
 import { getPeriodStatus, phaseOfDate } from '../../utils/period';
 import { dailyWaterTargetMl } from '../../utils/waterTarget';
 import { useJournalText } from '../../i18n/journal';
-import { useAdvanced } from '../../utils/advancedStore';
 import { WaterStatsCard } from './WaterStatsCard';
-import { BalanceTargetCard } from '../dashboard/BalanceTargetCard';
+import { BalanceBadge } from '../common/GoalBadge';
 import type { ActivityLog, DayLog, PoopEntry, WaterEntry } from '../../types';
 
 type RangeKey = '7' | '30' | 'custom';
@@ -92,7 +91,6 @@ export const HistoryView: React.FC = () => {
   const layoutText = useLayoutText();
   const layoutEnabled = useLayout().enabled;
   const j = useJournalText();
-  const advanced = useAdvanced();
   const ultraMinimal = settings.ultraMinimal;
   const todayStr = getTodayDateString();
   const bmr = calculateBMR(userProfile);
@@ -260,11 +258,7 @@ export const HistoryView: React.FC = () => {
                 )}
                 <span className={ultraMinimal ? 'sr-only' : ''}>{t.history.avgIntake}</span>
               </span>
-              {avgNetPos && (
-                <span className="kc-balance-badge kc-balance-badge-intake px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-intake-accent text-intake-soft">
-                  +{formatKcal(period.avgNet)}
-                </span>
-              )}
+              {avgNetPos && <BalanceBadge net={period.avgNet} tone="intake" />}
             </div>
             <div className="flex items-baseline gap-1 my-1 tabular-nums">
               <span className="text-2xl sm:text-3xl font-extrabold text-intake-ink">{formatKcal(period.avgIntake)}</span>
@@ -287,11 +281,7 @@ export const HistoryView: React.FC = () => {
                 )}
                 <span className={ultraMinimal ? 'sr-only' : ''}>{t.history.avgExpenditure}</span>
               </span>
-              {!avgNetPos && (
-                <span className="kc-balance-badge px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-activity-accent text-activity-soft">
-                  {period.avgNet === 0 ? '0' : `-${formatKcal(Math.abs(period.avgNet))}`}
-                </span>
-              )}
+              {!avgNetPos && <BalanceBadge net={period.avgNet} tone="burned" />}
             </div>
             <div className="flex items-baseline gap-1 my-1 tabular-nums">
               <span className="text-2xl sm:text-3xl font-extrabold text-activity-ink">{formatKcal(period.avgExpenditure)}</span>
@@ -627,14 +617,12 @@ export const HistoryView: React.FC = () => {
       onInspect={setInspectedDate}
     />
   ) : null;
-  const balanceNode = <BalanceTargetCard net={period.avgNet} average />;
 
   const names = layoutText.names;
   const items: LayoutItem[] = layoutEnabled ? [
     { id: 'range', label: names.range, node: rangeNode, span: 'col-span-6' },
     { id: 'intake', label: names.avgIntake, node: intakeNode, span: 'col-span-3' },
     { id: 'burned', label: names.avgBurned, node: burnedNode, span: 'col-span-3' },
-    { id: 'balance', label: j('Intake vs burned', 'Introdotte vs bruciate'), node: balanceNode, span: 'col-span-6', show: advanced.balance.enabled },
     ...(['carbs', 'protein', 'fat'] as const).map((id, index): LayoutItem => ({
       id,
       label: t.macros[id],
@@ -672,7 +660,6 @@ export const HistoryView: React.FC = () => {
             {/* Original layout (advanced layout off) */}
             {rangeNode}
             <div className={`grid grid-cols-2 ${ultraMinimal ? 'gap-2.5' : 'gap-3 sm:gap-4'}`}>{intakeNode}{burnedNode}</div>
-            {advanced.balance.enabled && balanceNode}
             <div className={`grid grid-cols-3 ${ultraMinimal ? 'gap-2' : 'gap-2.5 sm:gap-3.5'} tabular-nums`}>{macroNodes}</div>
             <SecondaryNutrientRow fiber={period.avgFiber} salt={period.avgSalt} sugar={period.avgSugar} average />
             {waterNode}

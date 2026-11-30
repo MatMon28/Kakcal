@@ -337,6 +337,29 @@ export function useGoalState(key: GoalKey, amount: number): GoalState | null {
   return state && state.reached ? state : null;
 }
 
+export interface BalanceGoalState {
+  kind: 'deficit' | 'surplus';
+  kcal: number;
+  reached: boolean;
+  warning: boolean;
+}
+
+export function balanceGoalState(config: AdvancedSettings, net: number): BalanceGoalState | null {
+  if (!config.goalsEnabled || !config.balance.enabled || !(config.balance.kcal > 0)) return null;
+  const { kind, kcal } = config.balance;
+  const eps = 1e-6;
+  if (kind === 'deficit') {
+    // Deficit target: want net <= -kcal (i.e. -net >= kcal).
+    // Reached when deficit >= target; warning when deficit falls short of target or flips to surplus.
+    const reached = -net + eps >= kcal;
+    return { kind, kcal, reached, warning: !reached };
+  }
+  // Surplus target: want net >= kcal.
+  // Reached when surplus >= target; no warning while still building up during the day (consistent with other objectives).
+  const reached = net + eps >= kcal;
+  return { kind, kcal, reached, warning: false };
+}
+
 // ----- Body measures -----
 
 export function setBodyEnabled(enabled: boolean) {

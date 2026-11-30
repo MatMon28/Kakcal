@@ -2,8 +2,7 @@ import React from 'react';
 import { ArrowDownLeft, Flame } from 'lucide-react';
 import { useJournalData, useSettings } from '../../context/AppContext';
 import { formatKcal } from '../../utils/formatters';
-import { TileGoalOverlay } from '../common/GoalBadge';
-import { TodayBalanceTarget } from './BalanceTargetCard';
+import { BalanceBadge, TileGoalOverlay } from '../common/GoalBadge';
 
 /** Numbers shared by the Intake and Burned cards. */
 function useEnergy() {
@@ -24,15 +23,7 @@ export const IntakeCard: React.FC<{ compact?: boolean }> = ({ compact = false })
   const { t, ultraMinimal, currentIntakeCalories, netBalance, netPositive } = useEnergy();
 
   // The badge follows the dominant side; its sign and value are unchanged.
-  const surplusPill = (
-    <span
-      className={`kc-balance-badge kc-balance-badge-intake absolute ${
-        ultraMinimal ? 'top-2.5 right-2.5' : 'top-3 right-3.5'
-      } px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-intake-accent text-intake-soft`}
-    >
-      +{formatKcal(netBalance)}
-    </span>
-  );
+  const badgePosition = `absolute ${ultraMinimal ? 'top-2.5 right-2.5' : 'top-3 right-3.5'}`;
 
   return (
     <div
@@ -54,7 +45,7 @@ export const IntakeCard: React.FC<{ compact?: boolean }> = ({ compact = false })
         <span className={ultraMinimal ? 'sr-only' : ''}>{t.energy.intake}</span>
       </span>
 
-      {netPositive && surplusPill}
+      {netPositive && <BalanceBadge net={Math.round(netBalance)} tone="intake" className={badgePosition} />}
 
       <div className="flex items-baseline justify-center gap-1" aria-label={`${formatKcal(currentIntakeCalories)} kcal`}>
         {/* key = value: a changed number re-mounts the span and plays the short settle-in. */}
@@ -79,15 +70,7 @@ export const IntakeCard: React.FC<{ compact?: boolean }> = ({ compact = false })
 export const BurnedCard: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { t, ultraMinimal, currentExpenditure, netBalance, netPositive } = useEnergy();
 
-  const deficitPill = (
-    <span
-      className={`kc-balance-badge absolute ${
-        ultraMinimal ? 'top-2.5 right-2.5' : 'top-3 right-3.5'
-      } px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-activity-accent text-activity-soft`}
-    >
-      {netBalance === 0 ? '0' : `-${formatKcal(Math.abs(netBalance))}`}
-    </span>
-  );
+  const badgePosition = `absolute ${ultraMinimal ? 'top-2.5 right-2.5' : 'top-3 right-3.5'}`;
 
   return (
     <div
@@ -109,7 +92,7 @@ export const BurnedCard: React.FC<{ compact?: boolean }> = ({ compact = false })
         <span className={ultraMinimal ? 'sr-only' : ''}>{t.energy.expenditure}</span>
       </span>
 
-      {!netPositive && deficitPill}
+      {!netPositive && <BalanceBadge net={Math.round(netBalance)} tone="burned" className={badgePosition} />}
 
       <div className="flex items-baseline justify-center gap-1" aria-label={`${formatKcal(currentExpenditure.totalExpenditure)} kcal`}>
         <span key={currentExpenditure.totalExpenditure} className="anim-value text-2xl sm:text-3xl font-extrabold tabular-nums text-activity-ink tracking-tight">
@@ -130,12 +113,8 @@ export const BurnedCard: React.FC<{ compact?: boolean }> = ({ compact = false })
 };
 
 export const EnergyBalanceCards: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
-  <>
-    <div data-energy-overview className="grid grid-cols-2 gap-2.5 sm:gap-4">
-      <IntakeCard compact={compact} />
-      <BurnedCard compact={compact} />
-    </div>
-    {/* Settings > Advanced: wanted intake / burned difference (renders nothing while off). */}
-    <TodayBalanceTarget />
-  </>
+  <div data-energy-overview className="grid grid-cols-2 gap-2.5 sm:gap-4">
+    <IntakeCard compact={compact} />
+    <BurnedCard compact={compact} />
+  </div>
 );
