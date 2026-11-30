@@ -127,6 +127,7 @@ export const EXPORT_GROUPS = [
       'src/utils/excelExport.ts',
       'src/utils/fastingStore.ts',
       'src/utils/favorites.ts',
+      'src/utils/foodLookupCache.ts',
       'src/utils/foodPortions.ts',
       'src/utils/foodSearchIndex.ts',
       'src/utils/formatters.ts',

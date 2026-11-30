@@ -336,4 +336,94 @@ describe('healthConnectSync', () => {
     expect(acts[0].caloriesBurned).toBeGreaterThan(0);
     expect(acts[1].caloriesBurned).toBeGreaterThan(0);
   });
+
+  it('does not double-count mixed Running + Treadmill Run or Running + Walking across repeated syncs', () => {
+    const windowDates = ['2026-11-28'];
+    const payload = {
+      workouts: [
+        {
+          externalId: 'hc-type:2026-11-28:ex:56',
+          date: '2026-11-28',
+          timestamp: '2026-11-28T07:00:00Z',
+          exerciseType: 56,
+          durationMin: 30,
+          distanceKm: 5.0,
+          caloriesBurned: 350,
+          startEpochMs: 1000,
+          endEpochMs: 2000,
+        },
+        {
+          externalId: 'hc-type:2026-11-28:ex:57',
+          date: '2026-11-28',
+          timestamp: '2026-11-28T18:00:00Z',
+          exerciseType: 57,
+          durationMin: 20,
+          distanceKm: 3.0,
+          caloriesBurned: 220,
+          startEpochMs: 3000,
+          endEpochMs: 4000,
+        },
+      ],
+      daily: [
+        {
+          externalId: 'hc-daily:2026-11-28',
+          date: '2026-11-28',
+          steps: 4000,
+          distanceKm: 3.0,
+          caloriesBurned: 140,
+        },
+      ],
+    };
+
+    const first = mergeHealthConnectData({
+      dayLogs: {},
+      data: payload,
+      userProfile: profile,
+      windowDates,
+    });
+    const second = mergeHealthConnectData({
+      dayLogs: first.updatedDays,
+      data: payload,
+      userProfile: profile,
+      windowDates,
+    });
+
+    expect(second.changedDates).toEqual([]);
+    expect(second.addedCount).toBe(0);
+    expect(second.updatedCount).toBe(0);
+    const run = first.updatedDays['2026-11-28'].activities.find((a) => a.type === 'running')!;
+    const walk = first.updatedDays['2026-11-28'].activities.find((a) => a.type === 'walking')!;
+    expect(run.distanceKm).toBe(8.0);
+    expect(walk.distanceKm).toBe(3.0);
+  });
+
+  it('preserves GPS distance on non-step workouts (e.g. Biking with 0 steps)', () => {
+    const windowDates = ['2026-11-28'];
+    const res = mergeHealthConnectData({
+      dayLogs: {},
+      data: {
+        workouts: [
+          {
+            externalId: 'hc-type:2026-11-28:ex:8',
+            date: '2026-11-28',
+            timestamp: '2026-11-28T09:00:00Z',
+            exerciseType: 8, // BIKING
+            durationMin: 60,
+            distanceKm: 24.5,
+            caloriesBurned: 480,
+            startEpochMs: 1000,
+            endEpochMs: 2000,
+          },
+        ],
+        daily: [],
+      },
+      userProfile: profile,
+      windowDates,
+    });
+
+    const bike = res.updatedDays['2026-11-28'].activities[0];
+    expect(bike.activityId).toBe('bike-general');
+    expect(bike.distanceKm).toBe(24.5);
+    expect(bike.caloriesBurned).toBe(480);
+  });
 });
