@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useSettings } from '../../context/AppContext';
 import { deleteAllData } from '../../utils/deleteAllData';
 import { ConfirmDialog } from './ConfirmDialog';
 import { scheduleRemoval } from '../../utils/undoRemoval';
@@ -11,7 +11,7 @@ import { useJournalText } from '../../i18n/journal';
  * two confirmations. It is deliberately quiet: a translucent red tint with red text, full width.
  */
 export const DeleteAllData: React.FC = () => {
-  const { t } = useApp();
+  const { t } = useSettings();
   const j = useJournalText();
   const copy = t.settings.deleteAll;
   const [step, setStep] = useState<0 | 1 | 2>(0);

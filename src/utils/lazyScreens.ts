@@ -75,35 +75,50 @@ export function scheduleLazyScreenPreload(opts: {
   historyShown: boolean;
   fastingShown?: boolean;
 }): () => void {
-  const queue: Array<() => Promise<void>> = [];
-  if (opts.customShown !== false && !LazyPreBuiltMealsView.isLoaded()) queue.push(LazyPreBuiltMealsView.preload);
-  if (opts.fastingShown && !LazyFastingView.isLoaded()) queue.push(LazyFastingView.preload);
-  if (opts.historyShown && !LazyHistoryView.isLoaded()) queue.push(LazyHistoryView.preload);
-  if (opts.periodShown && !LazyPeriodView.isLoaded()) queue.push(LazyPeriodView.preload);
-  if (opts.bodyShown && !LazyBodyView.isLoaded()) queue.push(LazyBodyView.preload);
-  if (!LazySettingsModal.isLoaded()) queue.push(LazySettingsModal.preload);
-  if (!LazyLogActivityModal.isLoaded()) queue.push(LazyLogActivityModal.preload);
-  if (!LazyUserProfileModal.isLoaded()) queue.push(LazyUserProfileModal.preload);
-  if (opts.periodShown && !LazyPeriodSheet.isLoaded()) queue.push(LazyPeriodSheet.preload);
+  const tabPreloads: Array<() => Promise<void>> = [];
+  if (opts.customShown !== false && !LazyPreBuiltMealsView.isLoaded()) tabPreloads.push(LazyPreBuiltMealsView.preload);
+  if (opts.fastingShown && !LazyFastingView.isLoaded()) tabPreloads.push(LazyFastingView.preload);
+  if (opts.historyShown && !LazyHistoryView.isLoaded()) tabPreloads.push(LazyHistoryView.preload);
+  if (opts.periodShown && !LazyPeriodView.isLoaded()) tabPreloads.push(LazyPeriodView.preload);
+  if (opts.bodyShown && !LazyBodyView.isLoaded()) tabPreloads.push(LazyBodyView.preload);
 
-  if (queue.length === 0) return () => undefined;
+  const modalQueue: Array<() => Promise<void>> = [];
+  if (!LazySettingsModal.isLoaded()) modalQueue.push(LazySettingsModal.preload);
+  if (!LazyLogActivityModal.isLoaded()) modalQueue.push(LazyLogActivityModal.preload);
+  if (!LazyUserProfileModal.isLoaded()) modalQueue.push(LazyUserProfileModal.preload);
+  if (opts.periodShown && !LazyPeriodSheet.isLoaded()) modalQueue.push(LazyPeriodSheet.preload);
+
+  if (tabPreloads.length === 0 && modalQueue.length === 0) return () => undefined;
 
   let cancelled = false;
   let cancelStep: () => void = () => undefined;
   let idx = 0;
 
-  const runNext = () => {
-    if (cancelled || idx >= queue.length) return;
-    const load = queue[idx++];
+  const runNextModal = () => {
+    if (cancelled || idx >= modalQueue.length) return;
+    const load = modalQueue[idx++];
     void load().finally(() => {
-      if (!cancelled && idx < queue.length) {
-        cancelStep = whenIdle(runNext, 1200);
+      if (!cancelled && idx < modalQueue.length) {
+        cancelStep = whenIdle(runNextModal, 600);
       }
     });
   };
 
+  const startPreload = () => {
+    if (cancelled) return;
+    if (tabPreloads.length > 0) {
+      void Promise.allSettled(tabPreloads.map((load) => load())).finally(() => {
+        if (!cancelled && modalQueue.length > 0) {
+          cancelStep = whenIdle(runNextModal, 600);
+        }
+      });
+    } else {
+      cancelStep = whenIdle(runNextModal, 600);
+    }
+  };
+
   const cancelPaint = afterPaint(() => {
-    if (!cancelled) cancelStep = whenIdle(runNext, 1200);
+    if (!cancelled) cancelStep = whenIdle(startPreload, 300);
   });
 
   return () => {

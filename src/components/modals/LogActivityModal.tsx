@@ -221,6 +221,9 @@ export const LogActivityModal: React.FC = () => {
                   setEditDistance(v);
                   if (v > 0) setEditMethod('distance');
                 }}
+                unit={t.activities.km}
+                keypadLabel={t.activities.distance}
+                keypadTone="activity"
                 min={0}
                 className="w-full bg-[var(--inset)] border border-[var(--border)] rounded-2xl px-3.5 py-2.5 text-sm font-bold tabular-nums text-[var(--text)] focus:outline-none focus:border-[var(--muted)]"
               />
@@ -235,6 +238,9 @@ export const LogActivityModal: React.FC = () => {
                   setEditDuration(v);
                   if (v > 0 && editDistance <= 0) setEditMethod('duration');
                 }}
+                unit="min"
+                keypadLabel={t.activities.durationMin}
+                keypadTone="activity"
                 min={0}
                 className="w-full bg-[var(--inset)] border border-[var(--border)] rounded-2xl px-3.5 py-2.5 text-sm font-bold tabular-nums text-[var(--text)] focus:outline-none focus:border-[var(--muted)]"
               />
@@ -248,6 +254,9 @@ export const LogActivityModal: React.FC = () => {
             <NumericInput
               value={editCalories}
               onChange={setEditCalories}
+              unit="kcal"
+              keypadLabel={t.activities.calories}
+              keypadTone="activity"
               min={0}
               className="w-full bg-[var(--inset)] border border-[var(--border)] rounded-2xl px-3.5 py-2.5 text-sm font-bold tabular-nums text-[var(--text)] focus:outline-none focus:border-[var(--muted)]"
             />
@@ -338,6 +347,8 @@ export const LogActivityModal: React.FC = () => {
                       value={otherDuration}
                       onChange={setOtherDuration}
                       unit="min"
+                      keypadLabel={t.activities.durationLabel}
+                      keypadTone="activity"
                       min={0}
                       placeholder="30"
                       className="text-center"
@@ -423,14 +434,14 @@ export const LogActivityModal: React.FC = () => {
                   {t.activities.durationMin}{' '}
                   <span className="font-medium">({t.activities.optional})</span>
                 </label>
-                <NumericInput value={customDur} onChange={setCustomDur} unit="min" min={0} placeholder="30" />
+                <NumericInput value={customDur} onChange={setCustomDur} unit="min" keypadLabel={t.activities.durationMin} keypadTone="activity" min={0} placeholder="30" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-[var(--muted)] mb-1">
                   {t.activities.calories}{' '}
                   <span className="font-medium">({t.activities.optional})</span>
                 </label>
-                <NumericInput value={customKcal} onChange={setCustomKcal} unit="kcal" min={0} placeholder={String(customEstimate)} />
+                <NumericInput value={customKcal} onChange={setCustomKcal} unit="kcal" keypadLabel={t.activities.calories} keypadTone="activity" min={0} placeholder={String(customEstimate)} />
               </div>
             </div>
 
@@ -478,7 +489,7 @@ export const LogActivityModal: React.FC = () => {
                   <Minus size={18} />
                 </button>
                 <div className="flex-1">
-                  <NumericInput value={distanceKm} onChange={setDistanceKm} unit="km" min={0} placeholder="3.5" className="text-center" />
+                  <NumericInput value={distanceKm} onChange={setDistanceKm} unit="km" keypadLabel={t.activityModal.distanceLabel} keypadTone="activity" min={0} placeholder="3.5" className="text-center" />
                 </div>
                 <button
                   type="button"
@@ -501,7 +512,7 @@ export const LogActivityModal: React.FC = () => {
                   <Minus size={18} />
                 </button>
                 <div className="flex-1">
-                  <NumericInput value={durationMin} onChange={setDurationMin} unit="min" min={0} placeholder="30" className="text-center" />
+                  <NumericInput value={durationMin} onChange={setDurationMin} unit="min" keypadLabel={t.activityModal.durationLabel} keypadTone="activity" min={0} placeholder="30" className="text-center" />
                 </div>
                 <button
                   type="button"

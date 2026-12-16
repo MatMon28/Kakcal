@@ -5,6 +5,7 @@ import { getTodayDateString } from '../../utils/formatters';
 import { Pill, Lock } from 'lucide-react';
 import { CollapseArrow } from '../common/InlineCollapse';
 import { SwitchVisual } from '../common/Switch';
+import { openNumericKeypad } from '../../utils/numericKeypadStore';
 
 /** Integer field validated on blur: clamps to [min,max], reverts empty/non-numeric to the last valid value. */
 const IntField: React.FC<{
@@ -32,9 +33,27 @@ const IntField: React.FC<{
       <label className="block text-xs font-bold text-[var(--muted)] mb-1">{label}</label>
       <input
         type="text"
-        inputMode="numeric"
+        inputMode="none"
         enterKeyHint="done"
         value={text}
+        onClick={(e) => {
+          e.currentTarget.blur();
+          openNumericKeypad({
+            label,
+            tone: 'period',
+            initialValue: text,
+            allowDecimal: false,
+            min,
+            max,
+            onConfirm: (raw) => {
+              const n = parseInt(raw, 10);
+              if (!Number.isFinite(n)) return;
+              const clamped = Math.min(max, Math.max(min, n));
+              setText(String(clamped));
+              if (clamped !== value) onCommit(clamped);
+            },
+          });
+        }}
         onChange={(e) => setText(e.target.value)}
         onFocus={(e) => e.currentTarget.select()}
         onBlur={commit}

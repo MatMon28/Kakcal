@@ -16,6 +16,7 @@ import {
   type PortionFoodRef,
 } from '../../utils/foodPortions';
 import { AmountStepper } from './AmountStepper';
+import { openNumericKeypad } from '../../utils/numericKeypadStore';
 
 interface Props {
   value: number;
@@ -105,11 +106,18 @@ export const AmountSelector: React.FC<Props> = ({ value, onChange, unit, compact
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, mode, activePortion?.id, activePortion?.grams, portionFocused, language]);
 
+  const foodInfo = food as (PortionFoodRef & { calories?: number; name_en?: string; name_it?: string }) | undefined;
+  const foodDisplayName = foodInfo
+    ? (language === 'it' ? (foodInfo.name_it ?? foodInfo.name_en ?? '') : (foodInfo.name_en ?? foodInfo.name_it ?? ''))
+    : '';
+  const formatKcal = (grams: number) =>
+    typeof foodInfo?.calories === 'number' ? `${Math.round((foodInfo.calories * grams) / 100)} kcal` : null;
+
   // Plain fallback when no `food` prop is passed
   if (!food) {
     return (
       <div className="space-y-2">
-        <AmountStepper value={value} onChange={onChange} unit={unit} compact={compact} foodSteps />
+        <AmountStepper value={value} onChange={onChange} unit={unit} compact={compact} foodSteps keypadTone="intake" />
         <div className="flex gap-1.5 flex-wrap">
           {QUICK.map((q) => (
             <button
@@ -304,8 +312,9 @@ export const AmountSelector: React.FC<Props> = ({ value, onChange, unit, compact
         </button>
       </div>
 
-      {mode === 'portions' && activePortion ? (
-        <div className="space-y-2" data-portions-panel>
+      <div className="min-h-[154px]">
+        {mode === 'portions' && activePortion ? (
+          <div className="space-y-2" data-portions-panel>
           {/* Saved portions chip row + "+ Custom" */}
           <div className="flex flex-wrap items-center gap-1.5">
             {portions.map((p) => {
@@ -369,10 +378,38 @@ export const AmountSelector: React.FC<Props> = ({ value, onChange, unit, compact
             >
               <input
                 type="text"
-                inputMode="decimal"
+                inputMode="none"
                 enterKeyHint="done"
                 aria-label={txt.portionCountAria}
                 value={portionText}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  if (!activePortion) return;
+                  openNumericKeypad({
+                    label: foodDisplayName ? `${foodDisplayName} · ${txt.portions}` : txt.portions,
+                    unit: portionWord,
+                    tone: 'intake',
+                    initialValue: portionText,
+                    min: 0,
+                    formatSecondary: (raw) => {
+                      const p = parseDecimalInput(raw);
+                      if (p === null) return null;
+                      const g = portionsToAmount(p, activePortion.grams);
+                      const k = formatKcal(g);
+                      return k ? `${formatWeightAmount(g)}${unit} · ${k}` : `${formatWeightAmount(g)}${unit}`;
+                    },
+                    onConfirm: (raw) => {
+                      const parsed = parseDecimalInput(raw);
+                      if (parsed === null || parsed <= 0) {
+                        setPortionText('0');
+                        onChange(0);
+                      } else {
+                        setPortionText(formatPortionCount(parsed, language));
+                        onChange(portionsToAmount(parsed, activePortion.grams));
+                      }
+                    },
+                  });
+                }}
                 onChange={handlePortionInputChange}
                 onFocus={(e) => {
                   setPortionFocused(true);
@@ -437,7 +474,19 @@ export const AmountSelector: React.FC<Props> = ({ value, onChange, unit, compact
         </div>
       ) : (
         <div className="space-y-2" data-weight-panel>
-          <AmountStepper value={value} onChange={onChange} unit={unit} compact={compact} foodSteps />
+          <AmountStepper
+            value={value}
+            onChange={onChange}
+            unit={unit}
+            compact={compact}
+            foodSteps
+            keypadLabel={foodDisplayName ? `${foodDisplayName} · ${weightLabel}` : weightLabel}
+            keypadTone="intake"
+            formatSecondary={(raw) => {
+              const g = parseDecimalInput(raw);
+              return g === null ? null : formatKcal(g);
+            }}
+          />
           <div className="flex gap-1.5 flex-wrap">
             {QUICK.map((q) => (
               <button
@@ -465,6 +514,7 @@ export const AmountSelector: React.FC<Props> = ({ value, onChange, unit, compact
           </button>
         </div>
       )}
+      </div>
 
       {/* Inline "Save custom portion" drawer */}
       {drawerOpen && (
@@ -487,10 +537,24 @@ export const AmountSelector: React.FC<Props> = ({ value, onChange, unit, compact
             <div className="col-span-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-2.5 py-1.5 flex items-center gap-1">
               <input
                 type="text"
-                inputMode="decimal"
+                inputMode="none"
                 enterKeyHint="done"
                 aria-label={txt.customWeightAria}
                 value={drawerGrams}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  openNumericKeypad({
+                    label: txt.formTitle,
+                    unit,
+                    tone: 'intake',
+                    initialValue: drawerGrams,
+                    min: 0,
+                    onConfirm: (raw) => {
+                      setDrawerGrams(raw.replace(',', '.'));
+                      setDrawerError('');
+                    },
+                  });
+                }}
                 onChange={(e) => {
                   setDrawerGrams(e.target.value.replace(/[^0-9.,]/g, ''));
                   setDrawerError('');

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronRight, Pencil, Plus, RefreshCw, ShoppingCart, Trash2 } from 'lucide-react';
 import { useJournalData, useSettings } from '../../context/AppContext';
+import { openNumericKeypad } from '../../utils/numericKeypadStore';
 import { useJournalText } from '../../i18n/journal';
 import { useToday } from '../../utils/useToday';
 import { journalId, removeSavedShoppingItem, removeShoppingList, saveShoppingList, useMealJournal } from '../../utils/journalStore';
@@ -237,7 +238,7 @@ function ShoppingListModal({ group, onClose }: { group: PlanGroupView; onClose: 
               }}
             >
               <input aria-label={j('Item to add', 'Articolo da aggiungere')} data-shopping-name placeholder={j('Add an item', 'Aggiungi un articolo')} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-              <input aria-label={j('Quantity', 'Quantita')} data-shopping-amount inputMode="decimal" placeholder={j('Qty', 'Qta')} value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <input aria-label={j('Quantity', 'Quantita')} data-shopping-amount inputMode="none" placeholder={j('Qty', 'Qta')} value={amount} onClick={(e) => { e.currentTarget.blur(); openNumericKeypad({ label: j('Quantity', 'Quantità'), unit, tone: 'teal', initialValue: amount, min: 0, onConfirm: (raw) => setAmount(raw) }); }} onChange={(e) => setAmount(e.target.value)} />
               <select aria-label={j('Unit', 'Unita')} value={unit} onChange={(e) => setUnit(e.target.value)}>
                 <option value="g">g</option>
                 <option value="ml">ml</option>

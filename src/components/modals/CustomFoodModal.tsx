@@ -5,6 +5,7 @@ import { Modal } from '../common/Modal';
 import { FoodCategory, FoodItem, Supermarket } from '../../types';
 import { setLastAmount } from '../../utils/amountMemory';
 import { WorkflowFooter } from '../common/WorkflowFooter';
+import { openNumericKeypad, type NumericKeypadTone } from '../../utils/numericKeypadStore';
 import { useJournalText } from '../../i18n/journal';
 
 const parseOptionalNum = (raw: string): number | null => {
@@ -122,15 +123,31 @@ export const CustomFoodModal: React.FC<CustomFoodModalProps> = ({ onReturn, onPi
     unitTxt: string,
     placeholder = '—',
     nutrient?: 'fiber' | 'salt' | 'sugar',
+    label?: string,
+    tone?: NumericKeypadTone,
   ) => (
     <div className="relative flex items-center" data-custom-nutrient={nutrient}>
       <input
         id={nutrient ? `${fieldId}-${nutrient}` : undefined}
         type="text"
-        inputMode="decimal"
+        inputMode="none"
         enterKeyHint="done"
         value={val}
         placeholder={placeholder}
+        onClick={(e) => {
+          e.currentTarget.blur();
+          openNumericKeypad({
+            label: label || (nutrient ? t.macros[nutrient] : unitTxt),
+            unit: unitTxt,
+            tone: tone ?? (nutrient ? 'nutrient' : 'intake'),
+            initialValue: val || '',
+            min: 0,
+            onConfirm: (raw) => {
+              const next = cleanDec(raw);
+              if (next !== null) setVal(next);
+            },
+          });
+        }}
         onChange={(e) => {
           const next = cleanDec(e.target.value);
           if (next !== null) setVal(next);
@@ -264,7 +281,10 @@ export const CustomFoodModal: React.FC<CustomFoodModalProps> = ({ onReturn, onPi
             kcalStr,
             setKcalStr,
             'kcal',
-            macroKcalEstimate !== null ? String(macroKcalEstimate) : '150'
+            macroKcalEstimate !== null ? String(macroKcalEstimate) : '150',
+            undefined,
+            t.database.caloriesPer100.replace('{unit}', unit),
+            'intake',
           )}
         </div>
 
@@ -273,19 +293,19 @@ export const CustomFoodModal: React.FC<CustomFoodModalProps> = ({ onReturn, onPi
             <label data-macro="carbs" className="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#CFE7FE] text-[#1A4670] mb-1">
               {t.macros.carbs}
             </label>
-            {numField(carbsStr, setCarbsStr, 'g')}
+            {numField(carbsStr, setCarbsStr, 'g', '—', undefined, t.macros.carbs, 'carbs')}
           </div>
           <div>
             <label data-macro="protein" className="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#FAE0B4] text-[#7D4E14] mb-1">
               {t.macros.protein}
             </label>
-            {numField(proteinStr, setProteinStr, 'g')}
+            {numField(proteinStr, setProteinStr, 'g', '—', undefined, t.macros.protein, 'protein')}
           </div>
           <div>
             <label data-macro="fat" className="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#E2D6FF] text-[#4D3582] mb-1">
               {t.macros.fat}
             </label>
-            {numField(fatStr, setFatStr, 'g')}
+            {numField(fatStr, setFatStr, 'g', '—', undefined, t.macros.fat, 'fat')}
           </div>
         </div>
 

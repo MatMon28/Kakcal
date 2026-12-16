@@ -82,7 +82,7 @@ export const WaterModal: React.FC = () => {
           </div>
         </div>
 
-        <AmountStepper value={amount} onChange={setAmount} unit="ml" />
+        <AmountStepper value={amount} onChange={setAmount} unit="ml" keypadLabel={t.water.title} keypadTone="carbs" />
 
         <div className="grid grid-cols-4 gap-1.5">
           {quick.map((q) => (

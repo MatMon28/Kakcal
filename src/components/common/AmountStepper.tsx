@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { NumericInput } from './NumericInput';
+import type { NumericKeypadTone } from '../../utils/numericKeypadStore';
 
 interface Props {
   value: number;
@@ -17,6 +18,9 @@ interface Props {
   step?: number;
   min?: number;
   max?: number;
+  keypadLabel?: string;
+  keypadTone?: NumericKeypadTone;
+  formatSecondary?: (raw: string) => string | null;
 }
 
 // Below 100 → step 10, at/above 100 → step 50
@@ -55,7 +59,7 @@ export const foodStepDownAfterPlus = (v: number) => {
   return foodStepDown(v);
 };
 
-export const AmountStepper: React.FC<Props> = ({ value, onChange, unit, compact, ariaLabel, foodSteps, step, min = 0, max }) => {
+export const AmountStepper: React.FC<Props> = ({ value, onChange, unit, compact, ariaLabel, foodSteps, step, min = 0, max, keypadLabel, keypadTone, formatSecondary }) => {
   const valRef = useRef(value);
   valRef.current = value;
   // Food portions: remembers that "+" was used, so the next "−" steps back gently (see `foodStepDownAfterPlus`).
@@ -146,6 +150,9 @@ export const AmountStepper: React.FC<Props> = ({ value, onChange, unit, compact,
           onChange={onChange}
           unit={unit}
           ariaLabel={ariaLabel}
+          keypadLabel={keypadLabel}
+          keypadTone={keypadTone}
+          formatSecondary={formatSecondary}
           className={compact ? 'py-2 text-xs text-center' : 'text-center'}
         />
       </div>

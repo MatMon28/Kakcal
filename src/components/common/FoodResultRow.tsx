@@ -1,6 +1,6 @@
 import React from 'react';
 import type { FoodItem } from '../../types';
-import { useApp } from '../../context/AppContext';
+import { useSettings } from '../../context/AppContext';
 import { getDefaultAmount } from '../../utils/amountMemory';
 import { MacroPills } from './MacroPills';
 import { FavoriteButton } from './FavoriteButton';
@@ -20,7 +20,7 @@ interface FoodResultRowProps {
  * exactly that weight, and its calories on the right.
  */
 export const FoodResultRow: React.FC<FoodResultRowProps> = ({ food, onClick, favorite = false, compact = false }) => {
-  const { language, t } = useApp();
+  const { language, t } = useSettings();
   const amount = getDefaultAmount(food);
   const factor = amount / 100;
   const name = language === 'it' ? food.name_it : food.name_en || food.name_de;

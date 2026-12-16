@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 import { Modal } from './Modal';
-import { useApp } from '../../context/AppContext';
+import { useSettings } from '../../context/AppContext';
 
 interface SaveBeforeCloseDialogProps {
   open: boolean;
@@ -43,7 +43,7 @@ const TEXT = {
  * Keep editing. Tapping outside this small dialog (or Back) counts as Keep editing, so nothing is lost by accident.
  */
 export const SaveBeforeCloseDialog: React.FC<SaveBeforeCloseDialogProps> = ({ open, onSave, onDiscard, onKeepEditing, detail, title, message, saveLabel, discardLabel, keepLabel }) => {
-  const { language } = useApp();
+  const { language } = useSettings();
   const text = TEXT[language === 'it' ? 'it' : 'en'];
   return (
     <Modal isOpen={open} onClose={onKeepEditing} title={title ?? text.title} maxWidth="max-w-sm">

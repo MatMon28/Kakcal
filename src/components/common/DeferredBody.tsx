@@ -14,7 +14,7 @@ import { onPageTransitionSettled } from '../../utils/pageTransition';
  * applies it only to bodies that are open on the first render of their page: a body the user opens by tapping is
  * mounted at once, with no skeleton. See docs/performance.md.
  */
-const MAX_WAIT_MS = 80;
+const MAX_WAIT_MS = 32;
 
 export function DeferredBody({ children, className }: { children: ReactNode; className?: string }) {
   const [ready, setReady] = useState(false);

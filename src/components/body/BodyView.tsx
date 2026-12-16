@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { CalendarDays, Plus, Ruler, User } from 'lucide-react';
-import { useSettings, useUiState } from '../../context/AppContext';
+import { useSettings, useUiActions } from '../../context/AppContext';
 import { DeferredBody } from '../common/DeferredBody';
 import { useAdvancedText } from '../../i18n/advanced';
 import { BODY_GROUPS, entriesInRange, groupOfMeasure, isDefaultMeasure, isPairedMeasure, seriesKeysOf, useBodyEntries } from '../../utils/advancedStore';
@@ -190,7 +190,7 @@ const MeasureCard: React.FC<{ id: string; name: string; unit: string; from: stri
  */
 export const BodyView: React.FC = () => {
   const { settings } = useSettings();
-  const { setIsProfileOpen } = useUiState();
+  const { setIsProfileOpen } = useUiActions();
   const text = useAdvancedText();
   const layoutText = useLayoutText();
   const layoutEnabled = useLayout().enabled;

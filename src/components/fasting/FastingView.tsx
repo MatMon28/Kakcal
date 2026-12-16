@@ -19,7 +19,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CollapseArrow, CollapseBody } from '../common/InlineCollapse';
-import { useSettings, useShell } from '../../context/AppContext';
+import { DeferredBody } from '../common/DeferredBody';
+import { LazyBody } from '../common/LazyBody';
+import { useSettings, useUiActions } from '../../context/AppContext';
+import { openNumericKeypad } from '../../utils/numericKeypadStore';
 import { useFastingText } from '../../i18n/fasting';
 import type { FastingMood, FastingNote, FastingSession } from '../../types/fasting';
 import { addDaysToDateString, dateFormatter, formatDateDisplay, getTodayDateString } from '../../utils/formatters';
@@ -78,7 +81,7 @@ export const FastingView: React.FC = () => {
     setIsWeightOpen,
     setCustomButtonOpenId,
     setIsCustomPickerOpen,
-  } = useShell();
+  } = useUiActions();
   const ft = useFastingText();
   const fasting = useFasting();
   const ultra = settings.ultraMinimal;
@@ -332,6 +335,7 @@ export const FastingView: React.FC = () => {
 
         {/* Expanded settings: protocol presets, custom hours, start time & projected end */}
         <CollapseBody open={timerExpanded}>
+          <LazyBody open={timerExpanded}>
           <div className="kc-fast-divider mt-4 pt-3.5 border-t border-[#8A6D1B]/20 space-y-3">
             <div>
               <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-75 mb-1.5">
@@ -365,10 +369,26 @@ export const FastingView: React.FC = () => {
                 <label className="text-[11px] font-extrabold space-y-1">
                   <span className="block opacity-80">{ft.timer.fastingHours}</span>
                   <input
-                    type="number"
-                    min={1}
-                    max={168}
+                    type="text"
+                    inputMode="none"
+                    enterKeyHint="done"
                     value={fasting.config.customFastingHours}
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      openNumericKeypad({
+                        label: ft.timer.fastingHours,
+                        unit: 'h',
+                        tone: 'nutrient',
+                        initialValue: String(fasting.config.customFastingHours),
+                        allowDecimal: false,
+                        min: 1,
+                        max: 168,
+                        onConfirm: (raw) => {
+                          const v = Math.max(1, Math.min(168, parseInt(raw, 10) || 1));
+                          setFastingProtocol('custom', v, fasting.config.customEatingHours);
+                        },
+                      });
+                    }}
                     onChange={(e) => {
                       const v = Math.max(1, Math.min(168, Number(e.target.value) || 1));
                       setFastingProtocol('custom', v, fasting.config.customEatingHours);
@@ -379,10 +399,26 @@ export const FastingView: React.FC = () => {
                 <label className="text-[11px] font-extrabold space-y-1">
                   <span className="block opacity-80">{ft.timer.eatingHours}</span>
                   <input
-                    type="number"
-                    min={1}
-                    max={48}
+                    type="text"
+                    inputMode="none"
+                    enterKeyHint="done"
                     value={fasting.config.customEatingHours}
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      openNumericKeypad({
+                        label: ft.timer.eatingHours,
+                        unit: 'h',
+                        tone: 'nutrient',
+                        initialValue: String(fasting.config.customEatingHours),
+                        allowDecimal: false,
+                        min: 1,
+                        max: 48,
+                        onConfirm: (raw) => {
+                          const v = Math.max(1, Math.min(48, parseInt(raw, 10) || 1));
+                          setFastingProtocol('custom', fasting.config.customFastingHours, v);
+                        },
+                      });
+                    }}
                     onChange={(e) => {
                       const v = Math.max(1, Math.min(48, Number(e.target.value) || 1));
                       setFastingProtocol('custom', fasting.config.customFastingHours, v);
@@ -420,6 +456,7 @@ export const FastingView: React.FC = () => {
               </div>
             )}
           </div>
+          </LazyBody>
         </CollapseBody>
 
         <button
@@ -612,15 +649,17 @@ export const FastingView: React.FC = () => {
       </div>
 
       {/* 4. Charts */}
-      <FastingDaysBarChart
-        bars={stats.dailyBars}
-        avgDurationMs={stats.avgDurationMs}
-        totalHours={stats.totalHours}
-        targetHours={fastingHours}
-        ultra={ultra}
-      />
+      <DeferredBody className="space-y-4">
+        <FastingDaysBarChart
+          bars={stats.dailyBars}
+          avgDurationMs={stats.avgDurationMs}
+          totalHours={stats.totalHours}
+          targetHours={fastingHours}
+          ultra={ultra}
+        />
 
-      <FastingHungerChart points={stats.hungerByHour} ultra={ultra} />
+        <FastingHungerChart points={stats.hungerByHour} ultra={ultra} />
+      </DeferredBody>
 
       {/* 5. Fast Notes (collapsed by default) */}
       <section className="kc-themed-card bg-[var(--surface)] border border-[var(--border)] rounded-3xl overflow-hidden">
@@ -641,6 +680,7 @@ export const FastingView: React.FC = () => {
         </button>
 
         <CollapseBody open={notesOpen}>
+          <LazyBody open={notesOpen}>
           <div className="px-3.5 pb-3.5 space-y-2 border-t border-[var(--border)] pt-3">
             {periodNotes.length === 0 ? (
               <p className="py-4 text-center text-xs font-bold text-[var(--muted)]">{ft.notes.empty}</p>
@@ -695,6 +735,7 @@ export const FastingView: React.FC = () => {
               ))
             )}
           </div>
+          </LazyBody>
         </CollapseBody>
       </section>
 
@@ -717,6 +758,7 @@ export const FastingView: React.FC = () => {
         </button>
 
         <CollapseBody open={historyOpen}>
+          <LazyBody open={historyOpen}>
           <div className="px-3.5 pb-3.5 space-y-2 border-t border-[var(--border)] pt-3">
             {periodSessions.length === 0 ? (
               <p className="py-4 text-center text-xs font-bold text-[var(--muted)]">{ft.history.empty}</p>
@@ -757,6 +799,7 @@ export const FastingView: React.FC = () => {
               })
             )}
           </div>
+          </LazyBody>
         </CollapseBody>
       </section>
 

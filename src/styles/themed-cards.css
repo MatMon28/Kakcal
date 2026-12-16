@@ -740,3 +740,9 @@ html[data-style]:not([data-style="classic"]) .kc-dock-btn[data-dock-action="inte
   background: var(--dock-1) !important;
   color: var(--dock-icon-1) !important;
 }
+
+html[data-style]:not([data-style="classic"]) [data-keypad-key],
+html[data-style]:not([data-style="classic"]) [data-keypad-confirm] {
+  border-radius: var(--micro-radius, 16px) !important;
+  clip-path: var(--clip-sm, none);
+}

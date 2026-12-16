@@ -1,5 +1,5 @@
 import { Camera, CalendarDays, ShoppingCart } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useSettings } from '../../context/AppContext';
 import { useJournalText } from '../../i18n/journal';
 import type { DockAction } from '../common/ActionDock';
 
@@ -14,7 +14,7 @@ export const OPEN_PHOTO_DIARY_EVENT = 'kc:open-photo-diary';
  * appends the returned actions to its `ActionDock`.
  */
 export function useCustomDockActions(): DockAction[] {
-  const { settings } = useApp();
+  const { settings } = useSettings();
   const j = useJournalText();
   const actions: DockAction[] = [];
   if (settings.showPlannerButton) {

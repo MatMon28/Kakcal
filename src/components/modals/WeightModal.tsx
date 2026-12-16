@@ -146,6 +146,8 @@ export const WeightModal: React.FC = () => {
               onChange={setKg}
               unit="kg"
               ariaLabel={t.weight.current}
+              keypadLabel={t.weight.current}
+              keypadTone="weight"
               min={20}
               className="text-center text-lg"
             />

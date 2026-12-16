@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, Link, LockKeyhole, Share2, Upload } from 'lucide-react';
 import type { MealPlan } from '../../types/journal';
-import { useApp } from '../../context/AppContext';
+import { useSettings } from '../../context/AppContext';
 import { useJournalText } from '../../i18n/journal';
 import { useMealSlots } from '../../utils/mealSlots';
 import { addDaysToDateString } from '../../utils/formatters';
@@ -14,7 +14,7 @@ import { journalDate } from './JournalUI';
 
 export function PlanTransfer({ plans, weekStart }: { plans: MealPlan[]; weekStart: string }) {
   const j = useJournalText();
-  const { language } = useApp();
+  const { language } = useSettings();
   const { options, label } = useMealSlots();
   // The received link lives in memory (see utils/incomingPlan.ts), never in the address bar: settings changes,
   // remounts and Back navigation cannot bring the pop-up back once it has been dealt with.

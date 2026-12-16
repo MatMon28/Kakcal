@@ -55,6 +55,7 @@ const PREVIEW_AT = 0.6;
 const commitDistance = (width: number) => Math.min(COMMIT_MAX, Math.max(COMMIT_MIN, width * COMMIT_RATIO));
 
 const translate = (px: number) => `translate3d(${px}px,0,0)`;
+const KEEP_ALIVE_TABS = new Set<ActiveTab>(['today', 'fasting', 'prebuilt', 'period', 'body', 'history']);
 
 export function PageSwiper(props: PageSwiperProps) {
   const { activeTab, renderTab } = props;
@@ -71,7 +72,9 @@ export function PageSwiper(props: PageSwiperProps) {
   const [peer, setPeer] = useState<Peer | null>(null);
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const [shownTab, setShownTab] = useState(activeTab);
-  const [todayVisited, setTodayVisited] = useState(activeTab === 'today');
+  const [visitedTabs, setVisitedTabs] = useState<ActiveTab[]>(() =>
+    KEEP_ALIVE_TABS.has(activeTab) ? [activeTab] : [],
+  );
 
   // Tap / Back change: keep the page we are leaving mounted so it can fade out instead of being cut away. This is
   // decided while rendering, so the old page is never unmounted and re-mounted (its state and DOM survive). A swipe
@@ -181,7 +184,8 @@ export function PageSwiper(props: PageSwiperProps) {
     // mid-transition frame drop. Removing it while `kc-page-moving` is still on cannot stretch the document.
     animation.onfinish = () => {
       if (motion.current !== animation) return;
-      flushSync(() => { setPeer(null); setLeaving(null); });
+      setPeer(null);
+      setLeaving(null);
       cancelMotion();
     };
   }, [activeTab, cancelMotion, rest]);
@@ -348,37 +352,54 @@ export function PageSwiper(props: PageSwiperProps) {
   }, [cancelMotion, rest, settle]);
 
   // The page that is not the active one: the swipe neighbour (beside the rail) or the page a tap just left (in place).
-  // `today` is kept mounted inside React 19 `<Activity>` once visited so return navigation is instant without holding
-  // heavier pages (like Custom photos) in memory.
+  // Visited main tabs stay mounted inside React 19 `<Activity>` once visited so switching back and forth is instant,
+  // while unvisited tabs mount on demand and transient `'database'` unmounts on leave.
   const other = peer && peer.tab !== activeTab
     ? { tab: peer.tab, placeholder: Boolean(peer.placeholder), style: { left: `${peer.side * 100}%`, top: peer.top } }
     : leaving && leaving.tab !== activeTab ? { tab: leaving.tab, placeholder: false, style: { left: 0, top: leaving.top } } : null;
   const pages = other ? [activeTab, other.tab] : [activeTab];
-  const todayGhost = other && other.tab === 'today' ? other : null;
-  const todayShown = activeTab === 'today' || Boolean(todayGhost);
-  const todayActivityVisible = activeTab === 'today' || Boolean(todayGhost && !todayGhost.placeholder);
-  if (todayActivityVisible && !todayVisited) setTodayVisited(true);
-  const nonTodayPages = pages.filter((tab) => tab !== 'today');
+  const neededKeepAlive: ActiveTab[] = [];
+  if (KEEP_ALIVE_TABS.has(activeTab) && !visitedTabs.includes(activeTab)) {
+    neededKeepAlive.push(activeTab);
+  }
+  if (
+    other &&
+    !other.placeholder &&
+    KEEP_ALIVE_TABS.has(other.tab) &&
+    !visitedTabs.includes(other.tab) &&
+    !neededKeepAlive.includes(other.tab)
+  ) {
+    neededKeepAlive.push(other.tab);
+  }
+  if (neededKeepAlive.length > 0) {
+    setVisitedTabs((prev) => [...prev, ...neededKeepAlive]);
+  }
+  const transientPages = pages.filter((tab) => !KEEP_ALIVE_TABS.has(tab));
   return (
     <div className="relative -mx-2 px-2 overflow-x-clip min-h-[55dvh]" data-page-viewport>
       <div ref={rail} className="relative" data-page-rail>
-        {todayVisited && (
-          <div
-            key="today"
-            data-journal-page={todayShown ? 'today' : undefined}
-            hidden={!todayShown}
-            inert={Boolean(todayGhost) || !todayShown}
-            aria-hidden={todayGhost || !todayShown ? true : undefined}
-            className={todayGhost ? 'pointer-events-none absolute w-full [contain:layout_paint] will-change-[opacity]' : undefined}
-            style={todayGhost?.style}
-          >
-            {todayGhost?.placeholder && <div className="min-h-[55dvh]" />}
-            <Activity mode={todayActivityVisible ? 'visible' : 'hidden'}>
-              {renderTab('today')}
-            </Activity>
-          </div>
-        )}
-        {nonTodayPages.map((tab) => {
+        {visitedTabs.map((tab) => {
+          const ghost = other && other.tab === tab ? other : null;
+          const isShown = activeTab === tab || Boolean(ghost);
+          const activityVisible = activeTab === tab || Boolean(ghost && !ghost.placeholder);
+          return (
+            <div
+              key={tab}
+              data-journal-page={isShown ? tab : undefined}
+              hidden={!isShown}
+              inert={Boolean(ghost) || !isShown}
+              aria-hidden={ghost || !isShown ? true : undefined}
+              className={ghost ? 'pointer-events-none absolute w-full [contain:layout_paint] will-change-[opacity]' : undefined}
+              style={ghost?.style}
+            >
+              {ghost?.placeholder && <div className="min-h-[55dvh]" />}
+              <Activity mode={activityVisible ? 'visible' : 'hidden'}>
+                {renderTab(tab)}
+              </Activity>
+            </div>
+          );
+        })}
+        {transientPages.map((tab) => {
           const ghost = other && tab !== activeTab ? other : null;
           return (
             <div key={tab} data-journal-page={tab} inert={Boolean(ghost)} aria-hidden={ghost ? true : undefined}

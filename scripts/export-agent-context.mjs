@@ -246,7 +246,6 @@ export const EXPORT_GROUPS = [
     files: [
       'src/components/dashboard/TodayView.tsx',
       'src/components/dashboard/ActivityCardSummary.tsx',
-      'src/components/dashboard/BalanceTargetCard.tsx',
       'src/components/dashboard/CustomButtonsCard.tsx',
       'src/components/dashboard/DayNavigator.tsx',
       'src/components/dashboard/EnergyBalanceCards.tsx',

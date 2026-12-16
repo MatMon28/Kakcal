@@ -78,3 +78,9 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 160px;
 }
+
+/* Off-screen Statistics tracker cards skip layout/paint on initial mount and scroll. */
+[data-stats-tone] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}

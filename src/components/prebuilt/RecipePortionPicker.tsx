@@ -10,6 +10,7 @@ import {
 } from '../../utils/portionFractions';
 import { AmountStepper } from '../common/AmountStepper';
 import { ingredientTextButton as smallButton } from '../common/IngredientRow';
+import { openNumericKeypad } from '../../utils/numericKeypadStore';
 
 interface RecipePortionPickerProps {
   wholeGrams: number;
@@ -150,10 +151,31 @@ export const RecipePortionPicker: React.FC<RecipePortionPickerProps> = ({
             <div className="flex-1 min-w-0 h-10 px-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center gap-1.5">
               <input
                 type="text"
-                inputMode="decimal"
+                inputMode="none"
                 enterKeyHint="done"
                 aria-label={j('Number of portions in the recipe', 'Numero di porzioni nella ricetta')}
                 value={partsText}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  if (!hasWhole) return;
+                  openNumericKeypad({
+                    label: j('Recipe portions', 'Porzioni ricetta'),
+                    unit: servingWord,
+                    tone: 'intake',
+                    initialValue: partsText,
+                    min: 0.1,
+                    formatSecondary: (raw) => {
+                      const p = parseDecimalInput(raw);
+                      if (p === null || p <= 0) return null;
+                      const g = portionGramsForParts(wholeGrams, p);
+                      return `${formatWeightAmount(g)}g · ${Math.round((kcal100 * g) / 100)} kcal`;
+                    },
+                    onConfirm: (raw) => {
+                      const parsed = parseDecimalInput(raw);
+                      if (parsed !== null && parsed > 0) applyParts(parsed);
+                    },
+                  });
+                }}
                 onChange={handlePartsInputChange}
                 onFocus={(e) => {
                   setPartsFocused(true);

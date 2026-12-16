@@ -7,6 +7,7 @@ import { useJournalText } from '../../i18n/journal';
 import { FoodMacroGrid } from '../common/FoodMacroGrid';
 import { FoodItem, MealSlotId } from '../../types';
 import { AmountSelector } from '../common/AmountSelector';
+import { openNumericKeypad } from '../../utils/numericKeypadStore';
 import { useMealSlots } from '../../utils/mealSlots';
 import { getDefaultAmount, setLastAmount } from '../../utils/amountMemory';
 import { findCatalogueBarcode } from '../../utils/catalogueSearch';
@@ -316,9 +317,20 @@ export const BarcodeLookupModal: React.FC<BarcodeLookupModalProps> = ({ onReturn
           <div className="relative flex-1">
             <input
               type="text"
-              inputMode="numeric"
+              inputMode="none"
               enterKeyHint="search"
               value={barcode}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                openNumericKeypad({
+                  label: t.barcodeModal.title,
+                  tone: 'carbs',
+                  initialValue: barcode,
+                  allowDecimal: false,
+                  maxLength: 16,
+                  onConfirm: (raw) => setBarcode(raw),
+                });
+              }}
               onChange={(e) => setBarcode(e.target.value)}
               placeholder={t.barcodeModal.inputPlaceholder}
               className="w-full bg-[var(--inset)] border border-[var(--border)] rounded-2xl pl-3.5 pr-9 py-2.5 text-[var(--text)] placeholder-[var(--muted)] text-sm font-bold tabular-nums focus:outline-none focus:border-[var(--muted)]"

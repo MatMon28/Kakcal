@@ -7,6 +7,7 @@ import { useSettings } from '../../context/AppContext';
 import { armTapRescue, createDialogHost, finishExitAnimations, type ExitContext } from './dialogExit';
 import { scrollFadeY } from '../../utils/scrollFade';
 import { UndoRemovalNotice } from './UndoRemovalNotice';
+import { isNumericKeypadOpen } from '../../utils/numericKeypadStore';
 
 interface ModalProps {
   isOpen: boolean;
@@ -17,10 +18,14 @@ interface ModalProps {
   subtitle?: string;
   eyebrow?: string;
   headerPrefix?: React.ReactNode;
+  headerActions?: React.ReactNode;
   closeLabel?: string;
   backLabel?: string;
   children: React.ReactNode;
   maxWidth?: string;
+  tall?: boolean;
+  pinnedTop?: React.ReactNode;
+  pinnedBottom?: React.ReactNode;
   footer?: React.ReactNode;
   /** Changing steps resets the scroll body without tearing down the dialog. */
   bodyKey?: string;
@@ -65,10 +70,14 @@ export const Modal: React.FC<ModalProps> = ({
   subtitle,
   eyebrow,
   headerPrefix,
+  headerActions,
   closeLabel,
   backLabel,
   children,
   maxWidth = 'max-w-lg',
+  tall = false,
+  pinnedTop,
+  pinnedBottom,
   footer,
   bodyKey,
   dockId,
@@ -152,7 +161,7 @@ export const Modal: React.FC<ModalProps> = ({
     });
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!isTop() || e.defaultPrevented) return;
+      if (!isTop() || e.defaultPrevented || isNumericKeypadOpen()) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -308,7 +317,7 @@ export const Modal: React.FC<ModalProps> = ({
         aria-labelledby={titleId}
         aria-describedby={subtitle ? `${titleId}-description` : undefined}
         tabIndex={-1}
-        className={`anim-dialog relative w-full ${maxWidth} max-h-full min-h-0 flex flex-col bg-[var(--surface)] border border-[var(--border)] rounded-3xl shadow-2xl shadow-black/20 overflow-hidden`}
+        className={`anim-dialog relative w-full ${maxWidth} ${tall ? 'h-[96%] sm:h-[min(88dvh,740px)]' : ''} max-h-full min-h-0 flex flex-col bg-[var(--surface)] border border-[var(--border)] rounded-3xl shadow-2xl shadow-black/20 overflow-hidden`}
       >
         <div className="shrink-0 touch-none flex justify-center pt-2.5 pb-1.5" aria-hidden="true" data-sheet-handle {...dragHandlers}>
           <span className="h-1.5 w-11 rounded-full bg-[var(--border)]" />
@@ -327,6 +336,7 @@ export const Modal: React.FC<ModalProps> = ({
             </h2>
             {subtitle && <p id={`${titleId}-description`} className="text-xs font-medium text-[var(--muted)] mt-0.5">{subtitle}</p>}
           </div>
+          {headerActions}
           <button
             type="button"
             onClick={onClose}
@@ -336,10 +346,20 @@ export const Modal: React.FC<ModalProps> = ({
             <X size={17} />
           </button>
         </div>
+        {pinnedTop && (
+          <div className="shrink-0 border-b border-[var(--border)] bg-[var(--surface)] px-4 sm:px-5 py-2.5">
+            {pinnedTop}
+          </div>
+        )}
         <div key={bodyKey} ref={scrollFadeY} data-dialog-scroll className="p-4 sm:p-5 overflow-y-auto overscroll-contain min-h-0 flex-1 text-[var(--text)]">
           {children}
         </div>
         {top !== undefined && top === closeHandlerRef.current && <UndoRemovalNotice />}
+        {pinnedBottom && (
+          <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-4 sm:px-5 py-2">
+            {pinnedBottom}
+          </div>
+        )}
         {footer && (
           <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {footer}

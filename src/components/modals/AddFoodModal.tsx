@@ -25,7 +25,6 @@ import {
   ScanBarcode,
   UtensilsCrossed,
   History,
-  Trash2,
   PlusCircle,
   X,
 } from 'lucide-react';
@@ -343,6 +342,8 @@ export const AddFoodModal: React.FC = () => {
 
   const portionKcal = activeFood ? kcalOf(activeFood, currentAmount) : 0;
   const otherQueued = queuedItems.filter((item) => item.key !== editingKey);
+  const visibleQueued = activeFood ? otherQueued : queuedItems;
+  const queuedTotalKcal = visibleQueued.reduce((sum, q) => sum + kcalOf(q.food, q.amount), 0);
   const validAmount = Number.isFinite(currentAmount) && currentAmount > 0;
   const logCount = queuedItems.length + (activeFood && !editingKey && validAmount ? 1 : 0);
 
@@ -374,14 +375,138 @@ export const AddFoodModal: React.FC = () => {
         : 'bg-[var(--inset)] hover:bg-[var(--hover)] text-[var(--muted)] hover:text-[var(--text)] border-[var(--border)]'
     }`;
 
+  const pinnedPickTop = !activeFood ? (
+    <div className="space-y-2.5">
+      {/* Slot selector */}
+      <div ref={scrollFadeX} className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        {slotOptions.map(({ id: s, label }) => {
+          const active = targetMealSlot === s;
+          return (
+            <button
+              key={s}
+              ref={active ? activeSlotRef : null}
+              type="button"
+              onClick={() => setTargetMealSlot(s)}
+              data-slot-chip
+              className={pill(active)}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search + Barcode — immediately accessible without scrolling */}
+      <div className="space-y-1">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              enterKeyHint="search"
+              value={searchTerm}
+              onFocus={onSearchFocus}
+              onBlur={onSearchBlur}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={t.foodModal.typeToSearch}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setSearchFocused(false);
+                  if (blurTimer.current) window.clearTimeout(blurTimer.current);
+                }
+              }}
+              className="w-full bg-[var(--inset)] border border-[var(--border)] rounded-2xl pl-9 pr-9 py-2.5 text-sm font-medium text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--muted)] transition-colors"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setSearchFocused(false);
+                  if (blurTimer.current) window.clearTimeout(blurTimer.current);
+                  searchInputRef.current?.focus();
+                }}
+                className="pressable absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--hover)] flex items-center justify-center"
+                aria-label={t.common.clear}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setChild('barcode')}
+            className="pressable px-3.5 bg-[var(--inset)] hover:bg-[var(--hover)] border border-[var(--border)] rounded-2xl text-[var(--text)] flex items-center gap-1.5 text-xs font-bold shrink-0"
+            title={t.foodModal.barcodeScan}
+            aria-label={t.foodModal.barcodeScan}
+          >
+            <ScanBarcode size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setChild('custom')}
+            className="pressable px-3.5 bg-[var(--inset)] hover:bg-[var(--hover)] border border-[var(--border)] rounded-2xl text-[var(--text)] flex items-center justify-center shrink-0"
+            title={t.foodModal.addCustomFood}
+            aria-label={t.foodModal.addCustomFood}
+          >
+            <PlusCircle size={17} />
+          </button>
+        </div>
+        {trimmedQuery.length === 1 && (
+          <p className="text-[11px] font-medium text-[var(--muted)] px-1">
+            {t.foodModal.minCharsHint}
+          </p>
+        )}
+      </div>
+    </div>
+  ) : undefined;
+
+  const pinnedQueuedBottom = visibleQueued.length > 0 ? (
+    <div data-queued-tray className="space-y-1.5">
+      <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <span>{t.foodModal.queuedTitle} ({visibleQueued.length})</span>
+        <span className="tabular-nums">{queuedTotalKcal} kcal</span>
+      </div>
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        {visibleQueued.map((q) => (
+          <span
+            key={q.key}
+            className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full bg-[var(--inset)] border border-[var(--border)] text-xs font-bold text-[var(--text)] whitespace-nowrap shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => handleEditQueued(q)}
+              className="truncate max-w-[160px] hover:underline tabular-nums"
+            >
+              {nameOf(q.food)} · {q.amount}{q.food.unit}
+            </button>
+            <button
+              type="button"
+              onClick={() => removeQueued(q.key)}
+              className="kc-danger-icon-hover w-5 h-5 rounded-full text-[var(--muted)] hover:text-[var(--text-warn)] flex items-center justify-center"
+              aria-label={t.common.delete}
+            >
+              <X size={12} />
+            </button>
+          </span>
+        ))}
+      </div>
+    </div>
+  ) : undefined;
+
   return (
     <>
     <Modal
       dockId="food"
+      tall
       isOpen={isAddFoodOpen}
       onClose={requestClose}
       bodyKey={activeFood?.id ?? 'picker'}
       onBack={activeFood ? () => { setActiveFood(null); setEditingKey(null); } : undefined}
+      headerActions={activeFood ? <FavoriteButton foodId={activeFood.id} /> : undefined}
+      pinnedTop={pinnedPickTop}
+      pinnedBottom={pinnedQueuedBottom}
       footer={<WorkflowFooter
         onMore={activeFood ? handleAddAnother : undefined}
         more={language === 'it' ? 'Aggiungi altro' : 'Add more'} moreDisabled={!validAmount}
@@ -395,10 +520,6 @@ export const AddFoodModal: React.FC = () => {
       {activeFood ? (
         /* ---------- QUANTITY SELECTION ---------- */
         <div className="space-y-4">
-          <div className="flex items-center justify-end">
-            <FavoriteButton foodId={activeFood.id} />
-          </div>
-
           <div className="kc-modal-banner flex items-center justify-between bg-[#C9EFD3] rounded-2xl px-4 py-3">
             <span className="text-xs font-bold tabular-nums text-[#1D5C38]">
               {activeFood.calories} kcal / 100{activeFood.unit}
@@ -413,132 +534,15 @@ export const AddFoodModal: React.FC = () => {
 
           <FoodMacroGrid food={activeFood} amount={currentAmount} />
 
-          {otherQueued.length > 0 && (
-            <div className="bg-[var(--inset)] rounded-2xl p-3 space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)] block">
-                {t.foodModal.queuedTitle} ({otherQueued.length})
-              </span>
-              {otherQueued.map((q) => (
-                <div
-                  key={q.key}
-                  className="flex items-center justify-between text-xs bg-[var(--surface)] rounded-xl px-3 py-2"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleEditQueued(q)}
-                    className="font-bold text-[var(--text)] hover:underline truncate pr-2 text-left"
-                  >
-                    {nameOf(q.food)} ({q.amount}
-                    {q.food.unit})
-                  </button>
-                  <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                    <span className="font-bold text-[var(--muted)]">{kcalOf(q.food, q.amount)} kcal</span>
-                    <button
-                      type="button"
-                      onClick={() => removeQueued(q.key)}
-                      className="kc-danger-icon-hover pressable w-6 h-6 rounded-full text-[var(--muted)] hover:text-[#8C2D32] hover:bg-[#F6D0D0] flex items-center justify-center"
-                      aria-label={t.common.delete}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
         </div>
       ) : (
         /* ---------- PICK STEP ---------- */
         <div className="space-y-3.5">
-          {/* Slot selector */}
-          <div ref={scrollFadeX} className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            {slotOptions.map(({ id: s, label }) => {
-              const active = targetMealSlot === s;
-              return (
-                <button
-                  key={s}
-                  ref={active ? activeSlotRef : null}
-                  type="button"
-                  onClick={() => setTargetMealSlot(s)}
-                  data-slot-chip
-                  className={pill(active)}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-
           <PlannedMeals date={selectedDate} slot={targetMealSlot} queuedIds={queuedItems.flatMap((e) => e.planId ? [e.planId] : [])} onQueue={(plan: MealPlan) => { setQueuedItems((prev) => [...prev, ...plan.items.map(({ food, amount }, index) => ({ key: `${plan.id}-${index}-${Date.now()}`, food, amount, planId: plan.id }))]); plan.items.forEach(({ food }) => rememberFood(food)); }} />
-
-          {/* Search + Barcode — immediately accessible without scrolling */}
-          <div className="space-y-1">
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  enterKeyHint="search"
-                  value={searchTerm}
-                  onFocus={onSearchFocus}
-                  onBlur={onSearchBlur}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder={t.foodModal.typeToSearch}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      setSearchFocused(false);
-                      if (blurTimer.current) window.clearTimeout(blurTimer.current);
-                    }
-                  }}
-                  className="w-full bg-[var(--inset)] border border-[var(--border)] rounded-2xl pl-9 pr-9 py-2.5 text-sm font-medium text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--muted)] transition-colors"
-                />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchTerm('');
-                      setSearchFocused(false);
-                      if (blurTimer.current) window.clearTimeout(blurTimer.current);
-                      searchInputRef.current?.focus();
-                    }}
-                    className="pressable absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--hover)] flex items-center justify-center"
-                    aria-label={t.common.clear}
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setChild('barcode')}
-                className="pressable px-3.5 bg-[var(--inset)] hover:bg-[var(--hover)] border border-[var(--border)] rounded-2xl text-[var(--text)] flex items-center gap-1.5 text-xs font-bold shrink-0"
-                title={t.foodModal.barcodeScan}
-                aria-label={t.foodModal.barcodeScan}
-              >
-                <ScanBarcode size={17} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setChild('custom')}
-                className="pressable px-3.5 bg-[var(--inset)] hover:bg-[var(--hover)] border border-[var(--border)] rounded-2xl text-[var(--text)] flex items-center justify-center shrink-0"
-                title={t.foodModal.addCustomFood}
-                aria-label={t.foodModal.addCustomFood}
-              >
-                <PlusCircle size={17} />
-              </button>
-            </div>
-            {trimmedQuery.length === 1 && (
-              <p className="text-[11px] font-medium text-[var(--muted)] px-1">
-                {t.foodModal.minCharsHint}
-              </p>
-            )}
-          </div>
 
           {/* Search results: favourites pinned first (min 2 chars, fuzzy) */}
           {isSearching ? (
-            <div ref={setResultsEl} className="max-h-72 overflow-y-auto overscroll-contain divide-y divide-[var(--border)] bg-[var(--inset)] border border-[var(--border)] rounded-2xl">
+            <div ref={setResultsEl} className="divide-y divide-[var(--border)] bg-[var(--inset)] border border-[var(--border)] rounded-2xl overflow-hidden">
               {searchResults.length === 0 && resultsPending ? (
                 <div className="p-5 text-center text-xs font-medium text-[var(--muted)]" aria-live="polite">…</div>
               ) : searchResults.length === 0 ? (
@@ -694,36 +698,6 @@ export const AddFoodModal: React.FC = () => {
                 </div>
               )}
             </>
-          )}
-
-          {/* Queued summary & one-tap log button */}
-          {queuedItems.length > 0 && (
-            <div className="pt-1 space-y-2 border-t border-[var(--border)]">
-              <div className="flex flex-wrap gap-1.5">
-                {queuedItems.map((q) => (
-                  <span
-                    key={q.key}
-                    className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--border)] text-xs font-bold text-[var(--text)]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleEditQueued(q)}
-                      className="truncate max-w-[150px] hover:underline"
-                    >
-                      {nameOf(q.food)} · {q.amount}{q.food.unit}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeQueued(q.key)}
-                      className="kc-danger-icon-hover w-5 h-5 rounded-full text-[var(--muted)] hover:text-[#8C2D32] flex items-center justify-center"
-                      aria-label={t.common.delete}
-                    >
-                      <X size={12} />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </div>
           )}
         </div>
       )}

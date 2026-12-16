@@ -252,22 +252,26 @@ describe('Custom WeakMap caches', () => {
   });
 });
 
-describe('Today keep-alive and pending meal slot delivery', () => {
-  it('keeps Today mounted via Activity when switching away and back, while unmounting non-Today pages', () => {
-    function StatefulToday() {
+describe('Multi-tab keep-alive and pending meal slot delivery', () => {
+  it('keeps visited main tabs mounted via Activity while leaving unvisited tabs unmounted and unmounting transient database', () => {
+    function StatefulTab({ name }: { name: string }) {
       const [count, setCount] = useState(0);
-      return <button type="button" onClick={() => setCount((c) => c + 1)}>today:{count}</button>;
+      return <button type="button" onClick={() => setCount((c) => c + 1)}>{name}:{count}</button>;
     }
-    function StatefulCustom() {
-      const [count, setCount] = useState(0);
-      return <button type="button" onClick={() => setCount((c) => c + 1)}>custom:{count}</button>;
-    }
-    const tabs: ActiveTab[] = ['today', 'prebuilt'];
-    const renderTab = (tab: ActiveTab) => (tab === 'today' ? <StatefulToday /> : <StatefulCustom />);
+    const tabs: ActiveTab[] = ['today', 'prebuilt', 'history'];
+    const mounted = new Set<ActiveTab>();
+    const renderTab = (tab: ActiveTab) => {
+      mounted.add(tab);
+      return <StatefulTab name={tab} />;
+    };
 
     const { rerender, container } = render(
       <PageSwiper tabs={tabs} activeTab="today" onChange={() => {}} renderTab={renderTab} />,
     );
+    expect(mounted.has('today')).toBe(true);
+    expect(mounted.has('prebuilt')).toBe(false);
+    expect(mounted.has('history')).toBe(false);
+
     act(() => { screen.getByText('today:0').click(); });
     expect(screen.getByText('today:1')).toBeTruthy();
 
@@ -275,12 +279,19 @@ describe('Today keep-alive and pending meal slot delivery', () => {
     expect(container.querySelectorAll('[data-journal-page]').length).toBe(1);
     expect(container.querySelector('[data-journal-page]')?.getAttribute('data-journal-page')).toBe('prebuilt');
     expect(screen.getByText('today:1').closest('[hidden]')).not.toBeNull();
-    act(() => { screen.getByText('custom:0').click(); });
-    expect(screen.getByText('custom:1')).toBeTruthy();
+    expect(mounted.has('history')).toBe(false);
+    act(() => { screen.getByText('prebuilt:0').click(); });
+    expect(screen.getByText('prebuilt:1')).toBeTruthy();
 
     rerender(<PageSwiper tabs={tabs} activeTab="today" onChange={() => {}} renderTab={renderTab} />);
     expect(screen.getByText('today:1')).toBeTruthy();
-    expect(screen.queryByText('custom:1')).toBeNull();
+    expect(screen.getByText('prebuilt:1').closest('[hidden]')).not.toBeNull();
+
+    // Transient food database tab mounts while active and unmounts on leave
+    rerender(<PageSwiper tabs={tabs} activeTab="database" onChange={() => {}} renderTab={renderTab} />);
+    expect(screen.getByText('database:0')).toBeTruthy();
+    rerender(<PageSwiper tabs={tabs} activeTab="today" onChange={() => {}} renderTab={renderTab} />);
+    expect(screen.queryByText('database:0')).toBeNull();
   });
 
   it('buffers revealMealSlot until Today consumes it', () => {

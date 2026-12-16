@@ -13,7 +13,7 @@ export function whenIdle(task: () => void, timeoutMs = 2500): () => void {
     const id = w.requestIdleCallback(task, { timeout: timeoutMs });
     return () => w.cancelIdleCallback?.(id);
   }
-  const id = window.setTimeout(task, 250);
+  const id = window.setTimeout(task, Math.min(timeoutMs, 50));
   return () => window.clearTimeout(id);
 }
 

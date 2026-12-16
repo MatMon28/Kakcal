@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, ChevronLeft, Trash2 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useSettings } from '../../context/AppContext';
 import { useAdvancedText } from '../../i18n/advanced';
 import {
   DEFAULT_MEASURES,
@@ -41,7 +41,7 @@ export function useTrackedMeasures(group?: BodyGroup): MeasureInfo[] {
 
 /** Value + date form for one measure. Mounted per selection, so its state starts fresh. */
 const MeasureForm: React.FC<{ measure: MeasureInfo; onSaved: () => void; onBack?: () => void }> = ({ measure, onSaved, onBack }) => {
-  const { language } = useApp();
+  const { language } = useSettings();
   const text = useAdvancedText();
   const all = useBodyEntries();
   const today = getTodayDateString();
@@ -119,7 +119,7 @@ const MeasureForm: React.FC<{ measure: MeasureInfo; onSaved: () => void; onBack?
       <div className="grid grid-cols-2 gap-2.5">
         <div>
           <label className="block text-xs font-bold text-[var(--muted)] mb-1">{text.body.value}</label>
-          <NumericInput value={value} onChange={setValue} unit={measure.unit} min={0} max={1000} placeholder="0" autoFocus />
+          <NumericInput value={value} onChange={setValue} unit={measure.unit} keypadLabel={measure.name} keypadTone="weight" min={0} max={1000} placeholder="0" autoFocus />
         </div>
         <div>
           <label className="block text-xs font-bold text-[var(--muted)] mb-1" htmlFor="body-date">{text.body.date}</label>

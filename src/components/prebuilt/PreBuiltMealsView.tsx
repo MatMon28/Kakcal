@@ -116,20 +116,22 @@ export const PreBuiltMealsView: React.FC = () => {
         </div>
       </section>}
 
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        message={
-          pendingDelete
-            ? (pendingDelete.kind === 'meal' ? t.common.confirmDeleteMeal : t.common.confirmDeleteRecipe).replace('{name}', pendingDelete.name)
-            : ''
-        }
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={() => {
-          if (pendingDelete?.kind === 'meal') deletePreBuiltMeal(pendingDelete.id);
-          else if (pendingDelete) deleteCustomFood(pendingDelete.id);
-          setPendingDelete(null);
-        }}
-      />
+      {pendingDelete !== null && (
+        <ConfirmDialog
+          open
+          message={
+            pendingDelete.kind === 'meal'
+              ? t.common.confirmDeleteMeal.replace('{name}', pendingDelete.name)
+              : t.common.confirmDeleteRecipe.replace('{name}', pendingDelete.name)
+          }
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => {
+            if (pendingDelete.kind === 'meal') deletePreBuiltMeal(pendingDelete.id);
+            else deleteCustomFood(pendingDelete.id);
+            setPendingDelete(null);
+          }}
+        />
+      )}
 
       {dockActions.length > 0 && (
         <ActionDock
@@ -139,9 +141,9 @@ export const PreBuiltMealsView: React.FC = () => {
         />
       )}
 
-      <LogMealToSlotModal s={s} />
+      {Boolean(s.activeMealToLog) && <LogMealToSlotModal s={s} />}
 
-      <LogRecipeToSlotModal s={s} />
+      {Boolean(s.activeRecipeToLog) && <LogRecipeToSlotModal s={s} />}
 
       {s.isCreateOpen && (
         <Suspense fallback={null}>
@@ -149,13 +151,14 @@ export const PreBuiltMealsView: React.FC = () => {
         </Suspense>
       )}
 
-      <Modal
-        isOpen={s.isRecipeChoiceOpen}
-        onClose={s.closeRecipeChoiceModal}
-        title={t.prebuilt.createRecipe}
-        dockId="recipe"
-        maxWidth="max-w-sm"
-      >
+      {s.isRecipeChoiceOpen && (
+        <Modal
+          isOpen
+          onClose={s.closeRecipeChoiceModal}
+          title={t.prebuilt.createRecipe}
+          dockId="recipe"
+          maxWidth="max-w-sm"
+        >
         <div className="space-y-2.5">
           <button
             type="button"
@@ -184,7 +187,8 @@ export const PreBuiltMealsView: React.FC = () => {
             </span>
           </button>
         </div>
-      </Modal>
+        </Modal>
+      )}
       {s.isRecipeOpen && (
         <Suspense fallback={null}>
           <RecipeBuilderModal s={s} />

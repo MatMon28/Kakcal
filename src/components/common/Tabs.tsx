@@ -8,6 +8,7 @@ import { useAdvanced } from '../../utils/advancedStore';
 import { useFasting } from '../../utils/fastingStore';
 import { getPagePosition, subscribePagePosition } from '../../utils/pagePosition';
 import { preloadTabScreen } from '../../utils/lazyScreens';
+import { prefersReducedMotion } from '../../utils/motion';
 
 export function Tabs() {
   // Navigation + settings only: no journal data, so a logged meal does not re-render the tab bar.
@@ -25,7 +26,7 @@ export function Tabs() {
   const layers = useRef<(HTMLSpanElement | null)[]>([]);
   const shown = useRef<number | null>(null);
   const frame = useRef(0);
-  const metrics = useRef({ padLeft: 4, gap: 4, labelWidths: [] as number[] });
+  const metrics = useRef({ padLeft: 4, gap: 4, labelWidths: [] as number[], overflows: false });
   const mainItems: Record<MainTabId, { id: MainTabId; label: string; icon: typeof Flame; color: string; shown: boolean }> = {
     today: { id: 'today', label: t.nav.today, icon: Flame, color: '#F6D0D0', shown: true },
     fasting: { id: 'fasting', label: t.nav.fasting, icon: Timer, color: '#F7E9AA', shown: fastingShown },
@@ -71,11 +72,12 @@ export function Tabs() {
   const glide = useCallback(() => {
     cancelAnimationFrame(frame.current);
     const from = shown.current ?? latest.current.index, to = latest.current.index, start = performance.now();
+    const reduced = prefersReducedMotion();
     const step = (now: number) => {
-      const p = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (now - start) / 200);
+      const p = reduced ? 1 : Math.min(1, (now - start) / 135);
       draw(from + (to - from) * (1 - (1 - p) ** 3));
       if (p < 1) frame.current = requestAnimationFrame(step);
-      else {
+      else if (metrics.current.overflows) {
         const strip = nav.current, active = buttons.current[to];
         if (strip && active && strip.clientWidth && strip.scrollWidth > strip.clientWidth) {
           strip.scrollTo({ left: Math.max(0, active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2), behavior: 'instant' });
@@ -98,7 +100,8 @@ export function Tabs() {
       const label = buttons.current[i]?.querySelector('span');
       labelWidths.push(label ? label.scrollWidth : 50);
     }
-    metrics.current = { padLeft, gap, labelWidths };
+    const overflows = Boolean(strip && strip.clientWidth && strip.scrollWidth > strip.clientWidth);
+    metrics.current = { padLeft, gap, labelWidths, overflows };
     for (let i = 0; i < count; i += 1) {
       buttons.current[i]?.style.setProperty('--tab-label-width', `${labelWidths[i]}px`);
     }

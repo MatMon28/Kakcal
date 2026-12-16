@@ -88,3 +88,4 @@ android.ts declares the local exportBackup / exportFile / takeLastExport bridge 
 | `undoRemoval.ts` | Session-only 2-second (`UNDO_REMOVAL_MS`) timed inverse operations, immediate `dismissRemoval`, per-draft scopes and cancellable bulk deletion. |
 | `recipeImport.ts` | Preserves source order, candidates and unmatched/optional lines for ingredient review. |
 | `journalStore.ts`, `advancedStore.ts`, `layoutStore.ts` | Targeted restore of removed records, measures and layout fields. |
+| `src/utils/numericKeypadStore.ts` | Shared external store (`openNumericKeypad`, `closeNumericKeypad`, `isNumericKeypadOpen`, `useNumericKeypadSession`) powering the app-wide `NumericKeypadHost` overlay. |

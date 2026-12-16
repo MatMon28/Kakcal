@@ -22,7 +22,20 @@ import { Collapsible } from '../../common/Collapsible';
 import { NumericInput } from '../../common/NumericInput';
 import { SaltCrystalIcon } from '../../common/SaltCrystalIcon';
 import { SwitchVisual } from '../../common/Switch';
+import type { NumericKeypadTone } from '../../../utils/numericKeypadStore';
 import { TONE } from './SettingsParts';
+
+const GOAL_KEYPAD_TONE: Record<GoalKey, NumericKeypadTone> = {
+  calories: 'intake',
+  burned: 'activity',
+  fiber: 'nutrient',
+  carbs: 'carbs',
+  protein: 'protein',
+  fat: 'fat',
+  salt: 'nutrient',
+  sugar: 'nutrient',
+  water: 'carbs',
+};
 
 const chip = (letter: string, tone: string) => (
   <span className={`size-7 rounded-full flex items-center justify-center shrink-0 text-[11px] font-extrabold ${tone}`}>{letter}</span>
@@ -128,6 +141,8 @@ const GoalsSettingsBody: React.FC = memo(() => {
                       <div className="w-32 shrink-0">
                         <NumericInput
                           ariaLabel={`${nameOf(key)} ${goal.mode === 'objective' ? text.settings.objective : text.settings.limit}`}
+                          keypadLabel={nameOf(key)}
+                          keypadTone={GOAL_KEYPAD_TONE[key]}
                           value={goal.value}
                           onChange={(value) => updateGoal(key, { value })}
                           unit={key === 'protein' && goal.perKg ? 'g/kg' : unit}
@@ -193,6 +208,8 @@ const GoalsSettingsBody: React.FC = memo(() => {
                   <div className="w-32 shrink-0">
                     <NumericInput
                       ariaLabel={j('Wanted difference in kcal', 'Differenza desiderata in kcal')}
+                      keypadLabel={j('Intake / burned difference', 'Differenza introdotte / bruciate')}
+                      keypadTone="intake"
                       value={advanced.balance.kcal}
                       onChange={(value) => updateBalance({ kcal: value })}
                       unit="kcal"

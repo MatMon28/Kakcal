@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useApp, useSettings } from '../../context/AppContext';
 import { Modal } from '../common/Modal';
 import { NumericInput } from '../common/NumericInput';
+import { openNumericKeypad } from '../../utils/numericKeypadStore';
 import { calculateMifflinBMR } from '../../utils/calculations';
 import { formatKcal } from '../../utils/formatters';
 import { Check, Flame, Minus, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react';
@@ -184,6 +185,8 @@ export const UserProfileModal: React.FC = () => {
               value={weightKg}
               onChange={setWeightKg}
               unit="kg"
+              keypadLabel={t.profile.weight}
+              keypadTone="weight"
               min={20}
               max={300}
               placeholder="70"
@@ -198,6 +201,8 @@ export const UserProfileModal: React.FC = () => {
               value={heightCm}
               onChange={setHeightCm}
               unit="cm"
+              keypadLabel={t.profile.height}
+              keypadTone="weight"
               min={100}
               max={250}
               placeholder="175"
@@ -212,6 +217,8 @@ export const UserProfileModal: React.FC = () => {
               value={age}
               onChange={setAge}
               unit="y"
+              keypadLabel={t.profile.age}
+              keypadTone="weight"
               min={10}
               max={120}
               placeholder="28"
@@ -323,11 +330,29 @@ export const UserProfileModal: React.FC = () => {
                   <div className="flex items-baseline justify-center gap-1 min-w-0">
                     <input
                       type="text"
-                      inputMode="decimal"
+                      inputMode="none"
                       enterKeyHint="done"
                       data-kc-tone-ink
                       aria-label={t.profile.customBurnLabel}
                       value={customInputFocused ? customInputText : String(customBmrKcal)}
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        openNumericKeypad({
+                          label: t.profile.customBurnLabel,
+                          unit: 'kcal',
+                          tone: 'activity',
+                          initialValue: String(customBmrKcal),
+                          min: CUSTOM_BMR_MIN,
+                          max: CUSTOM_BMR_MAX,
+                          onConfirm: (raw) => {
+                            const n = parseFloat(raw.replace(',', '.'));
+                            if (!Number.isFinite(n)) return;
+                            const clamped = Math.min(CUSTOM_BMR_MAX, Math.max(CUSTOM_BMR_MIN, Math.round(n)));
+                            setCustomBmrKcal(clamped);
+                            setCustomInputText(String(clamped));
+                          },
+                        });
+                      }}
                       onFocus={() => {
                         setCustomInputFocused(true);
                         setCustomInputText(String(customBmrKcal));

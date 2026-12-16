@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { openNumericKeypad, type NumericKeypadTone } from '../../utils/numericKeypadStore';
 
 interface NumericInputProps {
   value: number;
@@ -13,6 +14,10 @@ interface NumericInputProps {
   autoFocus?: boolean;
   disabled?: boolean;
   allowEmpty?: boolean;
+  keypadLabel?: string;
+  keypadTone?: NumericKeypadTone;
+  allowDecimal?: boolean;
+  formatSecondary?: (raw: string) => string | null;
 }
 
 export const NumericInput: React.FC<NumericInputProps> = ({
@@ -27,6 +32,10 @@ export const NumericInput: React.FC<NumericInputProps> = ({
   ariaLabel,
   autoFocus = false,
   disabled = false,
+  keypadLabel,
+  keypadTone,
+  allowDecimal = true,
+  formatSecondary,
 }) => {
   const [focused, setFocused] = useState(false);
   const [localVal, setLocalVal] = useState<string>(
@@ -91,6 +100,35 @@ export const NumericInput: React.FC<NumericInputProps> = ({
     }
   };
 
+  const handleClick = (e: React.MouseEvent<HTMLInputElement>) => {
+    if (disabled) return;
+    e.currentTarget.blur();
+    openNumericKeypad({
+      label: keypadLabel || ariaLabel || unit || 'Value',
+      unit,
+      tone: keypadTone,
+      initialValue: localVal || (value === 0 ? '' : String(value)),
+      allowDecimal,
+      min,
+      max,
+      formatSecondary,
+      onConfirm: (raw) => {
+        const sanitized = raw.replace(',', '.');
+        if (sanitized === '' || isNaN(parseFloat(sanitized))) {
+          const fallback = min > 0 ? min : 0;
+          setLocalVal(placeholder && placeholder !== '0' && fallback === 0 ? '' : String(fallback));
+          onChange(fallback);
+          return;
+        }
+        let num = parseFloat(sanitized);
+        if (min !== undefined && num < min) num = min;
+        if (max !== undefined && num > max) num = max;
+        setLocalVal(String(num));
+        onChange(num);
+      },
+    });
+  };
+
   const isCentered = className.includes('text-center');
   const isCompact = className.includes('text-xs');
 
@@ -108,11 +146,12 @@ export const NumericInput: React.FC<NumericInputProps> = ({
         id={id}
         aria-label={ariaLabel}
         type="text"
-        inputMode="decimal"
+        inputMode="none"
         enterKeyHint="done"
         autoFocus={autoFocus}
         disabled={disabled}
         value={localVal}
+        onClick={handleClick}
         onChange={handleChange}
         onFocus={handleFocus}
         onBlur={handleBlur}

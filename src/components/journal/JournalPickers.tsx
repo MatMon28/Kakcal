@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, X } from 'lucide-react';
 import type { MealSlotId } from '../../types';
-import { useApp } from '../../context/AppContext';
+import { useSettings } from '../../context/AppContext';
 import { useJournalText } from '../../i18n/journal';
 import { useMealSlots } from '../../utils/mealSlots';
 import { MealSlotIcon } from '../common/mealSlotIcon';
@@ -27,7 +27,7 @@ export function JournalDateField({ value, onChange, label, variant = 'stack', em
   min?: string;
   max?: string;
 }) {
-  const { language } = useApp();
+  const { language } = useSettings();
   const j = useJournalText();
   const input = useRef<HTMLInputElement>(null);
   const text = value ? journalDate(value, language, { day: 'numeric', month: 'short', year: 'numeric' }) : emptyLabel;

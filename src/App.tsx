@@ -3,6 +3,8 @@ import { App as AndroidApp } from '@capacitor/app';
 import { AppProvider, useJournalData, useModalState, useNav, useNavActions, useSettings, useUiActions } from './context/AppContext';
 import { Header } from './components/common/Header';
 import { closeTopModal, getOpenModalCount, PageUndoRemoval } from './components/common/Modal';
+import { NumericKeypadHost } from './components/common/NumericKeypad';
+import { closeNumericKeypad } from './utils/numericKeypadStore';
 import { TodayView } from './components/dashboard/TodayView';
 import { AddFoodModal } from './components/modals/AddFoodModal';
 import { WaterModal } from './components/modals/WaterModal';
@@ -391,7 +393,7 @@ function MainContent() {
     if (isAndroidApp()) {
       let active = true;
       const listener = AndroidApp.addListener('backButton', () => {
-        if (!active || closeTopModal()) return;
+        if (!active || closeNumericKeypad() || closeTopModal()) return;
         if (!document.dispatchEvent(new Event('kc:back-popover', { cancelable: true }))) return;
         const nav = navigation.current;
         if (nav.activeTab === 'database') nav.returnFromDatabase();
@@ -404,7 +406,9 @@ function MainContent() {
       hasGuard.current = Boolean(window.history.state?.kcGuard);
       const nav = navigation.current;
       const openCount = getOpenModalCount();
-      if (openCount && closeTopModal()) {
+      if (closeNumericKeypad()) {
+        armGuard();
+      } else if (openCount && closeTopModal()) {
         if (openCount > 1 || nav.activeTab !== 'today') armGuard();
       } else if (!document.dispatchEvent(new Event('kc:back-popover', { cancelable: true }))) {
         if (nav.activeTab !== 'today') armGuard();
@@ -458,6 +462,7 @@ function MainContent() {
       {isCustomPickerOpen && <CustomPickerModal />}
       <FastingInterruptModal />
       <PageUndoRemoval />
+      <NumericKeypadHost />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
-import { useApp } from '../../context/AppContext';
+import { useSettings } from '../../context/AppContext';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -21,7 +21,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
 }) => {
-  const { t } = useApp();
+  const { t } = useSettings();
   return (
     <Modal isOpen={open} onClose={onCancel} title={title ?? t.common.confirmTitle} maxWidth="max-w-sm">
       <div className="space-y-4">

@@ -15,4 +15,5 @@ description: >-
    - A `390px` phone-width frame so mobile spacing matches Kakcal's single-column layout.
    - A compact top preview bar with a **Light / Dark** toggle using **Classic** style only by default; only add other styles (Glass, Pop, Angular, Minimal, Material, etc.) if the user asks for them.
    - Interactive state toggles (e.g., collapsed/expanded, empty/filled, sheet open/closed) so the user can test layout and contrast directly.
+   - Reuse and adapt existing Kakcal component patterns, card layouts, and controls from other parts of the app wherever possible, unless a clearly better layout is warranted or the user specifically requests something new.
 5. Wait for explicit user approval before modifying real React/TSX source files.

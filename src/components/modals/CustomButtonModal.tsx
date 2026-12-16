@@ -57,7 +57,7 @@ export function CustomButtonModal() {
         {isQuantity ? (
           <div className="space-y-2">
             <p className="text-xs font-bold text-[var(--muted)]">{t.settings.typeQuantity}</p>
-            <AmountStepper value={qty} onChange={setQty} unit={def.unit || ''} ariaLabel={t.settings.typeQuantity} />
+            <AmountStepper value={qty} onChange={setQty} unit={def.unit || ''} ariaLabel={t.settings.typeQuantity} keypadLabel={def.name} keypadTone="nutrient" />
             <div className="grid grid-cols-4 gap-1.5">
               {PRESET_AMOUNTS.map((amount) => (
                 <button
