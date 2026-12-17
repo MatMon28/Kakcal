@@ -63,9 +63,9 @@ export function UndoRemovalNotice({ floating = false }: { floating?: boolean }) 
     const speed = Math.hypot(d.vx, d.vy);
     const dist = Math.hypot(d.dx, d.dy);
     const shouldDismiss = !cancelled && (
-      Math.abs(d.dx) >= 48 ||
-      d.dy >= 36 ||
-      (dist >= 16 && speed >= 0.28)
+      Math.abs(d.dx) >= 36 ||
+      d.dy >= 28 ||
+      (dist >= 12 && speed >= 0.2)
     );
     if (shouldDismiss) {
       dismissRemoval(removal.id);
@@ -110,7 +110,7 @@ export function UndoRemovalNotice({ floating = false }: { floating?: boolean }) 
           const dx = event.clientX - d.startX;
           const dy = Math.max(0, event.clientY - d.startY);
           if (!d.active) {
-            if (Math.abs(dx) <= 6 && dy <= 6) return;
+            if (Math.abs(dx) <= 4 && dy <= 4) return;
             d.active = true;
             try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* pointer already released */ }
           }

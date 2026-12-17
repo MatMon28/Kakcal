@@ -253,7 +253,7 @@ describe('Custom WeakMap caches', () => {
 });
 
 describe('Multi-tab keep-alive and pending meal slot delivery', () => {
-  it('keeps visited main tabs mounted via Activity while leaving unvisited tabs unmounted and unmounting transient database', () => {
+  it('keeps visited main tabs mounted with hidden while leaving unvisited tabs unmounted and unmounting transient database', () => {
     function StatefulTab({ name }: { name: string }) {
       const [count, setCount] = useState(0);
       return <button type="button" onClick={() => setCount((c) => c + 1)}>{name}:{count}</button>;

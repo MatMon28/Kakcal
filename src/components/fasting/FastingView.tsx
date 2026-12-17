@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CalendarDays,
@@ -19,9 +19,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CollapseArrow, CollapseBody } from '../common/InlineCollapse';
-import { DeferredBody } from '../common/DeferredBody';
 import { LazyBody } from '../common/LazyBody';
-import { useSettings, useUiActions } from '../../context/AppContext';
+import { useNav, useSettings, useUiActions } from '../../context/AppContext';
 import { openNumericKeypad } from '../../utils/numericKeypadStore';
 import { useFastingText } from '../../i18n/fasting';
 import type { FastingMood, FastingNote, FastingSession } from '../../types/fasting';
@@ -71,6 +70,33 @@ function formatClock(ms: number, lang: 'en' | 'it'): string {
     hour12: false,
   }).format(ms);
 }
+
+const FastingTicker: React.FC<{ enabled: boolean; onTick: () => void }> = ({ enabled, onTick }) => {
+  const { activeTab } = useNav();
+  const onTickRef = useRef(onTick);
+  onTickRef.current = onTick;
+  const lastTickRef = useRef(Date.now());
+
+  useEffect(() => {
+    if (!enabled || activeTab !== 'fasting') return;
+    const tick = () => {
+      lastTickRef.current = Date.now();
+      onTickRef.current();
+    };
+    if (Date.now() - lastTickRef.current >= 5000) tick();
+    const id = window.setInterval(tick, 15_000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [enabled, activeTab]);
+
+  return null;
+};
 
 export const FastingView: React.FC = () => {
   const { language, settings, t } = useSettings();
@@ -140,19 +166,6 @@ export const FastingView: React.FC = () => {
   );
   const eatingWindow = !active ? computeEatingWindow(fasting, nowMs) : null;
   const shouldTick = active !== null || (eatingWindow !== null && !eatingWindow.reached);
-  useEffect(() => {
-    if (!shouldTick) return;
-    const tick = () => setNowMs(Date.now());
-    const id = window.setInterval(tick, 15_000);
-    const onVis = () => {
-      if (document.visibilityState === 'visible') tick();
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener('visibilitychange', onVis);
-    };
-  }, [shouldTick]);
 
   // ActionDock: non-food only, Log Note next to Activity
   const quick = settings.quickAdd;
@@ -234,6 +247,7 @@ export const FastingView: React.FC = () => {
 
   return (
     <div className={ultra ? 'space-y-3' : 'space-y-4'}>
+      <FastingTicker enabled={shouldTick} onTick={() => setNowMs(Date.now())} />
       {/* 1. Fasting Timer Card (collapsed by default) */}
       <section
         aria-label={ft.pageTitle}
@@ -649,17 +663,15 @@ export const FastingView: React.FC = () => {
       </div>
 
       {/* 4. Charts */}
-      <DeferredBody className="space-y-4">
-        <FastingDaysBarChart
-          bars={stats.dailyBars}
-          avgDurationMs={stats.avgDurationMs}
-          totalHours={stats.totalHours}
-          targetHours={fastingHours}
-          ultra={ultra}
-        />
+      <FastingDaysBarChart
+        bars={stats.dailyBars}
+        avgDurationMs={stats.avgDurationMs}
+        totalHours={stats.totalHours}
+        targetHours={fastingHours}
+        ultra={ultra}
+      />
 
-        <FastingHungerChart points={stats.hungerByHour} ultra={ultra} />
-      </DeferredBody>
+      <FastingHungerChart points={stats.hungerByHour} ultra={ultra} />
 
       {/* 5. Fast Notes (collapsed by default) */}
       <section className="kc-themed-card bg-[var(--surface)] border border-[var(--border)] rounded-3xl overflow-hidden">

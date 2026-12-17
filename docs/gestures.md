@@ -20,12 +20,13 @@ All numbers are named constants at the top of `PageSwiper.tsx` / inside `Modal.t
 
 | Gesture | Rule |
 | --- | --- |
-| Page swipe takes over | 6 px horizontal travel, horizontal must beat vertical by 1.1x (was 10 px / 1.25x) |
-| Page follows the finger | 0.88x initially (was 0.72x) |
-| Page swipe commits | 44-72 px (14 % of the width), or a light flick (> 0.22 px/ms past max(24 px, 6 % width)) |
-| Swipe back from the food catalogue | 56 px |
-| Popup swipe-down starts | 2 px; dismisses past 56 px or on a flick (> 0.3 px/ms past 10 px); the handle area is taller |
-| **Today: swipe the calendar row** | `DayNavigator.tsx`: swipe left = next day, right = previous day, exactly the arrows' action (`setSelectedDate(addDaysToDateString(...))`). 20 px (or a 12 px quick flick) = one day per swipe; a swipe never also taps the calendar button; ignored while the calendar popover is open. |
+| Page swipe takes over | 4 px horizontal travel, horizontal must beat vertical by 1.05x |
+| Page follows the finger | 0.94x initially |
+| Page swipe commits | 32–56 px (10 % of the width), or a light flick (> 0.15 px/ms past max(16 px, 4.5 % width)) |
+| Swipe back from the food catalogue | 40 px, or a light flick (> 0.15 px/ms past max(16 px, 4.5 % width)) |
+| Popup swipe-down starts | 2 px; dismisses past 38 px or on a light flick (> 0.18 px/ms past 7 px); the handle area is taller |
+| Undo toast swipe-to-dismiss | starts past 4 px; dismisses past 36 px horizontal, 28 px down, or on a flick (>= 0.20 px/ms past 12 px) |
+| **Today: swipe the calendar row** | `DayNavigator.tsx`: swipe left = next day, right = previous day, exactly the arrows' action (`setSelectedDate(addDaysToDateString(...))`). 14 px (or a 9 px quick flick past 0.2 px/ms) = one day per swipe; a swipe never also taps the calendar button; ignored while the calendar popover is open. |
 
 During rail movement the viewport clips both axes. Adjacent previews cannot enlarge scrollable document height when swiping from the bottom of Today.
 

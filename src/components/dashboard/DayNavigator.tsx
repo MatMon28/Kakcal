@@ -42,7 +42,7 @@ export const DayNavigator: React.FC<DayNavigatorProps> = ({ onInspectDay, traili
       const dx = event.clientX - s.x;
       const dy = event.clientY - s.y;
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { swipe.current = null; return; }
-      if (Math.abs(dx) < 20 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
       s.done = true;
       swallowClick.current = true; // the drag must not also tap the calendar button
       shiftDay(dx < 0 ? 1 : -1);
@@ -55,7 +55,7 @@ export const DayNavigator: React.FC<DayNavigatorProps> = ({ onInspectDay, traili
       const dx = event.clientX - s.x;
       const dy = event.clientY - s.y;
       const speed = Math.abs(dx) / Math.max(1, event.timeStamp - s.time);
-      if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 1.5 && speed > 0.3) {
+      if (Math.abs(dx) >= 9 && Math.abs(dx) > Math.abs(dy) * 1.25 && speed > 0.2) {
         swallowClick.current = true;
         shiftDay(dx < 0 ? 1 : -1);
       }

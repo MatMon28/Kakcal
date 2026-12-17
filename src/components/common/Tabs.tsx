@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { Flame, UtensilsCrossed, TrendingUp, Droplet, BookOpen, PersonStanding, Timer } from 'lucide-react';
 import { useNav, useNavActions, useSettings } from '../../context/AppContext';
 import type { ActiveTab, MainTabId } from '../../types';
@@ -15,9 +15,7 @@ export function Tabs() {
   const { t, settings } = useSettings();
   const { activeTab } = useNav();
   const { setActiveTab } = useNavActions();
-  const [isPending, startTabTransition] = useTransition();
-  const [pendingTab, setPendingTab] = useState<ActiveTab | null>(null);
-  const displayTab = isPending && pendingTab ? pendingTab : activeTab;
+  const displayTab = activeTab;
   const bodyShown = useAdvanced().body.enabled;
   const fastingShown = useFasting().config.enabled;
   const nav = useRef<HTMLElement>(null);
@@ -153,8 +151,7 @@ export function Tabs() {
               if (activeTab === id) {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               } else {
-                setPendingTab(id as ActiveTab);
-                startTabTransition(() => setActiveTab(id as ActiveTab));
+                setActiveTab(id as ActiveTab);
               }
             }}>
             <Icon size={16} /><span>{label}</span>

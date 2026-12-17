@@ -207,7 +207,10 @@ export const Modal: React.FC<ModalProps> = ({
   }, [isOpen]);
 
   const backdropRef = useRef<HTMLDivElement>(null);
-  const sheetDrag = useRef<{ id: number; start: number; y: number; time: number; velocity: number; offset: number; active: boolean } | null>(null);
+  const sheetDrag = useRef<{
+    id: number; start: number; startOffset: number; startTime: number;
+    y: number; time: number; velocity: number; samples: number; offset: number; active: boolean;
+  } | null>(null);
   const animations = useRef<Animation[]>([]);
 
   useLayoutEffect(() => {
@@ -236,10 +239,10 @@ export const Modal: React.FC<ModalProps> = ({
     ];
   };
 
-  // Sensitive on purpose: a short pull, or a quick flick, is enough to dismiss.
-  const DISMISS_DISTANCE = 56;
-  const DISMISS_FLICK_DISTANCE = 10;
-  const DISMISS_FLICK_SPEED = 0.3; // px/ms
+  // Sensitive on purpose: a short pull, or a light flick, is enough to dismiss.
+  const DISMISS_DISTANCE = 38;
+  const DISMISS_FLICK_DISTANCE = 7;
+  const DISMISS_FLICK_SPEED = 0.18; // px/ms
   const DRAG_START = 2; // px
 
   const finishDrag = (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
@@ -247,8 +250,11 @@ export const Modal: React.FC<ModalProps> = ({
     if (!d || d.id !== event.pointerId) return;
     sheetDrag.current = null;
     if (!d.active) return;
+    const totalDt = Math.max(1, event.timeStamp - d.startTime);
+    const avgSpeed = (d.offset - d.startOffset) / totalDt;
+    const recentVelocity = event.timeStamp - d.time < 140 ? d.velocity : 0;
     const dismiss = !cancelled && (d.offset > DISMISS_DISTANCE ||
-      (d.offset > DISMISS_FLICK_DISTANCE && event.timeStamp - d.time < 120 && d.velocity > DISMISS_FLICK_SPEED));
+      (d.offset > DISMISS_FLICK_DISTANCE && d.velocity >= -0.05 && Math.max(recentVelocity, avgSpeed) > DISMISS_FLICK_SPEED));
     if (!dismiss) { settleBack(d.offset); return; }
     // Closing is just unmounting: the dialog host (dialogExit.ts) continues from the painted position, with the finger's speed.
     swiped.current = true;
@@ -277,7 +283,10 @@ export const Modal: React.FC<ModalProps> = ({
       scrim.style.animation = 'none';
       panel.style.transform = offset ? `translate3d(0,${offset}px,0)` : '';
       scrim.style.opacity = opacity;
-      sheetDrag.current = { id: event.pointerId, start: event.clientY - offset, y: event.clientY, time: event.timeStamp, velocity: 0, offset, active: offset > 0 };
+      sheetDrag.current = {
+        id: event.pointerId, start: event.clientY - offset, startOffset: offset, startTime: event.timeStamp,
+        y: event.clientY, time: event.timeStamp, velocity: 0, samples: 0, offset, active: offset > 0,
+      };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
     onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
@@ -287,9 +296,10 @@ export const Modal: React.FC<ModalProps> = ({
       if (!d.active && d.offset < DRAG_START) return;
       d.active = true;
       event.preventDefault();
-      // Smoothed release speed, so one jittery last sample cannot cancel or fake a flick.
+      // Smoothed release speed, without damping down the very first sample of a quick single-move flick.
       const instant = (event.clientY - d.y) / Math.max(1, event.timeStamp - d.time);
-      d.velocity = d.velocity * 0.35 + instant * 0.65;
+      d.velocity = d.samples === 0 ? instant : d.velocity * 0.35 + instant * 0.65;
+      d.samples += 1;
       d.y = event.clientY;
       d.time = event.timeStamp;
       if (panelRef.current) panelRef.current.style.transform = `translate3d(0,${d.offset}px,0)`;

@@ -53,14 +53,18 @@ export function getDockTarget(id?: string): DockTarget | null {
 }
 
 /** Hides the dock while the page is scrolled down and brings it back after a small scroll up. */
-function useHideOnScroll(): boolean {
+function useHideOnScroll(enabled: boolean): boolean {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
+    if (!enabled) {
+      setHidden(false);
+      return;
+    }
     const scroller = document.scrollingElement ?? document.documentElement;
     const read = () => Math.max(0, window.scrollY || scroller.scrollTop || 0);
     let lastY = read();
-    let maxY = Math.max(0, scroller.scrollHeight - window.innerHeight);
+    let maxY = 0;
     let travel = 0; // signed distance since the direction last changed
     let state = false;
     let rafId = 0;
@@ -72,6 +76,7 @@ function useHideOnScroll(): boolean {
     const updateMaxY = () => {
       maxY = Math.max(0, scroller.scrollHeight - window.innerHeight);
     };
+    const initFrame = requestAnimationFrame(updateMaxY);
     const processScroll = () => {
       rafId = 0;
       const y = read();
@@ -104,15 +109,16 @@ function useHideOnScroll(): boolean {
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('kc:overlay-open', reveal);
     return () => {
+      cancelAnimationFrame(initFrame);
       if (rafId) cancelAnimationFrame(rafId);
       ro?.disconnect();
       window.removeEventListener('resize', updateMaxY);
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('kc:overlay-open', reveal);
     };
-  }, []);
+  }, [enabled]);
 
-  return hidden;
+  return enabled ? hidden : false;
 }
 
 /**
@@ -126,9 +132,9 @@ export function ActionDock({ label, actions, activeOn }: {
   activeOn?: ActiveTab;
 }) {
   const nav = useContext(NavContext);
-  const hidden = useHideOnScroll();
-  if (!actions.length) return null;
-  if (activeOn && nav && nav.activeTab !== activeOn) return null;
+  const isActive = Boolean(actions.length) && (!activeOn || !nav || nav.activeTab === activeOn);
+  const hidden = useHideOnScroll(isActive);
+  if (!isActive) return null;
 
   return createPortal(
     <div

@@ -13,9 +13,9 @@ import { prefersReducedMotion } from './motion';
  * during its delay and nothing is left behind when it ends. Swipes never use this: the page is already on screen
  * under the finger. Disabled with `prefers-reduced-motion`.
  */
-export const PAGE_OUT_MS = 55;
-export const PAGE_IN_MS = 120;
-export const PAGE_IN_DELAY_MS = 16;
+export const PAGE_OUT_MS = 90;
+export const PAGE_IN_MS = 140;
+export const PAGE_IN_DELAY_MS = 0;
 const SHIFT_IN = 10; // px the incoming page travels
 const SHIFT_OUT = 5; // px the outgoing page drifts
 const EASE_IN = 'cubic-bezier(.4,0,1,1)';

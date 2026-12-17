@@ -1,4 +1,4 @@
-import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { ActiveTab } from '../../types';
 import { prefersReducedMotion } from '../../utils/motion';
@@ -37,20 +37,21 @@ function listCanScroll(origin: Element, surface: HTMLElement, dx: number) {
 }
 
 /**
- * Swipe tuning. Deliberately sensitive: the page starts following the finger after 6 px, follows it
- * almost 1:1, and a short drag (about 14 % of the width, 44-72 px) or a light flick changes the page.
+ * Swipe tuning. Deliberately sensitive: the page starts following the finger after 4 px, follows it
+ * almost 1:1, and a short drag (about 10 % of the width, 32-56 px) or a light flick changes the page.
  */
-const LOCK_DISTANCE = 6; // px of horizontal travel before the drag is taken over
-const LOCK_RATIO = 1.1; // horizontal must beat vertical by this factor
-const FOLLOW = 0.88; // initial finger-to-page ratio (1 = no resistance)
-const COMMIT_MIN = 44;
-const COMMIT_MAX = 72;
-const COMMIT_RATIO = 0.14;
-const FLICK_SPEED = 0.22; // px/ms
-const FLICK_MIN = 24;
-const BACK_DISTANCE = 56; // swipe right out of the food catalogue
+const LOCK_DISTANCE = 4; // px of horizontal travel before the drag is taken over
+const LOCK_RATIO = 1.05; // horizontal must beat vertical by this factor
+const FOLLOW = 0.94; // initial finger-to-page ratio (1 = no resistance)
+const COMMIT_MIN = 32;
+const COMMIT_MAX = 56;
+const COMMIT_RATIO = 0.1;
+const FLICK_SPEED = 0.15; // px/ms
+const FLICK_MIN = 16;
+const FLICK_RATIO = 0.045;
+const BACK_DISTANCE = 40; // swipe right out of the food catalogue
 // The neighbour is an empty panel until the drag has covered this share of the commit distance; only then is the real
-// page (the costly part) mounted. Mounting it at the 6 px lock stalled the page under the finger.
+// page (the costly part) mounted. Mounting it at the 4 px lock stalled the page under the finger.
 const PREVIEW_AT = 0.6;
 const commitDistance = (width: number) => Math.min(COMMIT_MAX, Math.max(COMMIT_MIN, width * COMMIT_RATIO));
 
@@ -75,6 +76,8 @@ export function PageSwiper(props: PageSwiperProps) {
   const [visitedTabs, setVisitedTabs] = useState<ActiveTab[]>(() =>
     KEEP_ALIVE_TABS.has(activeTab) ? [activeTab] : [],
   );
+  const latestVisited = useRef(visitedTabs);
+  latestVisited.current = visitedTabs;
 
   // Tap / Back change: keep the page we are leaving mounted so it can fade out instead of being cut away. This is
   // decided while rendering, so the old page is never unmounted and re-mounted (its state and DOM survive). A swipe
@@ -107,6 +110,9 @@ export function PageSwiper(props: PageSwiperProps) {
     if (rail.current) {
       rail.current.style.transform = '';
       rail.current.style.willChange = '';
+      for (const child of Array.from(rail.current.children)) {
+        if (child instanceof HTMLElement && child.style.marginTop) child.style.marginTop = '';
+      }
     }
     document.documentElement.classList.remove('kc-page-moving', 'kc-page-dragging');
     setPagePosition(null);
@@ -171,21 +177,22 @@ export function PageSwiper(props: PageSwiperProps) {
     if (scrolled > 0) {
       afterPaint(() => {
         toTop();
-        if (outgoing?.isConnected) outgoing.style.top = `${-scrolled}px`;
+        if (outgoing?.isConnected) outgoing.style.marginTop = `${-scrolled}px`;
       });
     }
-    // Fade through: the old page fades out, the new one fades in while sliding 12 px (src/utils/pageTransition.ts).
+    // Fade through: the old page fades out while the new one fades in (src/utils/pageTransition.ts).
     document.documentElement.classList.add('kc-page-moving');
     setPageTransitioning(true);
     const { incoming: animation, outgoing: leavingAnimation } = playPageChange(incoming, outgoing, side);
     motion.current = animation;
     leavingMotion.current = leavingAnimation;
-    // Keep the leaving page hidden via `fill: 'forwards'` until `incoming` lands so unmounting never causes a
-    // mid-transition frame drop. Removing it while `kc-page-moving` is still on cannot stretch the document.
+    // Commit `hidden` synchronously before cancelling `leavingAnimation` so the outgoing page never flashes for 1 frame.
     animation.onfinish = () => {
       if (motion.current !== animation) return;
-      setPeer(null);
-      setLeaving(null);
+      flushSync(() => {
+        setPeer(null);
+        setLeaving(null);
+      });
       cancelMotion();
     };
   }, [activeTab, cancelMotion, rest]);
@@ -239,9 +246,10 @@ export function PageSwiper(props: PageSwiperProps) {
         const index = latest.current.tabs.indexOf(latest.current.activeTab);
         g.target = index < 0 ? undefined : latest.current.tabs[index + side];
         const tab = g.target;
-        g.placeholder = Boolean(tab);
+        const alreadyMounted = Boolean(tab && latestVisited.current.includes(tab));
+        g.placeholder = Boolean(tab && !alreadyMounted);
         if (tab) preloadTabScreen(tab);
-        if (!prefersReducedMotion()) flushSync(() => setPeer(tab ? { tab, side, top: g.scrollY, placeholder: true } : null));
+        if (!prefersReducedMotion()) flushSync(() => setPeer(tab ? { tab, side, top: g.scrollY, placeholder: g.placeholder } : null));
       }
       // Far enough that the neighbour is about to be needed: mount the real page now, once.
       if (g.placeholder && g.target && Math.abs(dx) > commitDistance(g.width) * PREVIEW_AT) {
@@ -253,9 +261,9 @@ export function PageSwiper(props: PageSwiperProps) {
       if (dt > 0) g.velocity = (event.clientX - g.x) / dt;
       g.x = event.clientX;
       g.time = event.timeStamp;
-      const resist = dx - Math.sign(dx) * 8;
+      const resist = dx - Math.sign(dx) * LOCK_DISTANCE;
       const abs = Math.abs(resist);
-      const damped = abs < 85 ? resist * FOLLOW : Math.sign(resist) * (85 * FOLLOW + (abs - 85) * 0.96);
+      const damped = abs < 85 ? resist * FOLLOW : Math.sign(resist) * (85 * FOLLOW + (abs - 85) * 0.97);
       g.offset = g.target ? Math.max(-g.width, Math.min(g.width, damped)) : Math.max(-28, Math.min(28, resist * 0.2));
       if (!frame.current && !prefersReducedMotion()) frame.current = requestAnimationFrame(() => {
         frame.current = 0;
@@ -280,10 +288,11 @@ export function PageSwiper(props: PageSwiperProps) {
       const avgSpeed = dist / totalDt;
       const velocity = event.timeStamp - g.time < 120 ? -g.velocity * g.side : 0;
       const minDistance = commitDistance(g.width);
-      const cross = dist > minDistance ||
-        (dist > Math.max(FLICK_MIN, g.width * 0.06) && (velocity > FLICK_SPEED || avgSpeed > FLICK_SPEED));
+      const flickThreshold = Math.max(FLICK_MIN, g.width * FLICK_RATIO);
+      const flicked = velocity > FLICK_SPEED || avgSpeed > FLICK_SPEED;
+      const cross = dist > minDistance || (dist > flickThreshold && flicked);
       const { activeTab: old, onChange, onSwipeBack } = latest.current;
-      if (!g.target && old === 'database' && dx > BACK_DISTANCE) {
+      if (!g.target && old === 'database' && (dx > BACK_DISTANCE || (dx > flickThreshold && flicked))) {
         document.documentElement.style.setProperty('--kc-swipe-dir', '-1');
         document.documentElement.dataset.swipeDir = 'left';
         rest();
@@ -352,11 +361,21 @@ export function PageSwiper(props: PageSwiperProps) {
   }, [cancelMotion, rest, settle]);
 
   // The page that is not the active one: the swipe neighbour (beside the rail) or the page a tap just left (in place).
-  // Visited main tabs stay mounted inside React 19 `<Activity>` once visited so switching back and forth is instant,
-  // while unvisited tabs mount on demand and transient `'database'` unmounts on leave.
+  // Visited main tabs stay mounted in the DOM with `hidden` once visited so switching back and forth avoids effect/ref
+  // teardown and layout thrash, while unvisited tabs mount on demand and transient `'database'` unmounts on leave.
   const other = peer && peer.tab !== activeTab
-    ? { tab: peer.tab, placeholder: Boolean(peer.placeholder), style: { left: `${peer.side * 100}%`, top: peer.top } }
-    : leaving && leaving.tab !== activeTab ? { tab: leaving.tab, placeholder: false, style: { left: 0, top: leaving.top } } : null;
+    ? {
+        tab: peer.tab,
+        placeholder: Boolean(peer.placeholder),
+        style: { transform: `translate3d(${peer.side * 100}%, ${peer.top}px, 0)` },
+      }
+    : leaving && leaving.tab !== activeTab
+      ? {
+          tab: leaving.tab,
+          placeholder: false,
+          style: leaving.top ? { marginTop: `${-leaving.top}px` } : undefined,
+        }
+      : null;
   const pages = other ? [activeTab, other.tab] : [activeTab];
   const neededKeepAlive: ActiveTab[] = [];
   if (KEEP_ALIVE_TABS.has(activeTab) && !visitedTabs.includes(activeTab)) {
@@ -374,14 +393,15 @@ export function PageSwiper(props: PageSwiperProps) {
   if (neededKeepAlive.length > 0) {
     setVisitedTabs((prev) => [...prev, ...neededKeepAlive]);
   }
-  const transientPages = pages.filter((tab) => !KEEP_ALIVE_TABS.has(tab));
+  const transientPages = pages.filter(
+    (tab) => !KEEP_ALIVE_TABS.has(tab) && !(other?.placeholder && other.tab === tab),
+  );
   return (
     <div className="relative -mx-2 px-2 overflow-x-clip min-h-[55dvh]" data-page-viewport>
-      <div ref={rail} className="relative" data-page-rail>
+      <div ref={rail} className="relative grid grid-cols-1 items-start" data-page-rail>
         {visitedTabs.map((tab) => {
           const ghost = other && other.tab === tab ? other : null;
           const isShown = activeTab === tab || Boolean(ghost);
-          const activityVisible = activeTab === tab || Boolean(ghost && !ghost.placeholder);
           return (
             <div
               key={tab}
@@ -389,23 +409,30 @@ export function PageSwiper(props: PageSwiperProps) {
               hidden={!isShown}
               inert={Boolean(ghost) || !isShown}
               aria-hidden={ghost || !isShown ? true : undefined}
-              className={ghost ? 'pointer-events-none absolute w-full [contain:layout_paint] will-change-[opacity]' : undefined}
+              className={`col-start-1 row-start-1 w-full min-w-0${ghost ? ' pointer-events-none will-change-[opacity,transform]' : ''}`}
               style={ghost?.style}
             >
-              {ghost?.placeholder && <div className="min-h-[55dvh]" />}
-              <Activity mode={activityVisible ? 'visible' : 'hidden'}>
-                {renderTab(tab)}
-              </Activity>
+              {renderTab(tab)}
             </div>
           );
         })}
+        {other?.placeholder && (
+          <div
+            key={`placeholder-${other.tab}`}
+            data-journal-page={other.tab}
+            inert
+            aria-hidden="true"
+            className="col-start-1 row-start-1 w-full min-w-0 min-h-[55dvh] pointer-events-none"
+            style={other.style}
+          />
+        )}
         {transientPages.map((tab) => {
           const ghost = other && tab !== activeTab ? other : null;
           return (
             <div key={tab} data-journal-page={tab} inert={Boolean(ghost)} aria-hidden={ghost ? true : undefined}
-              className={ghost ? 'pointer-events-none absolute w-full [contain:layout_paint] will-change-[opacity]' : undefined}
+              className={`col-start-1 row-start-1 w-full min-w-0${ghost ? ' pointer-events-none will-change-[opacity,transform]' : ''}`}
               style={ghost?.style}>
-              {ghost?.placeholder ? <div className="min-h-[55dvh]" /> : renderTab(tab)}
+              {renderTab(tab)}
             </div>
           );
         })}
