@@ -29,7 +29,7 @@ export const IntakeCard: React.FC<{ compact?: boolean }> = ({ compact = false })
     <div
       role="group"
       aria-label={`${t.energy.intake}: ${formatKcal(currentIntakeCalories)} kcal`}
-      className={`kc-hero-intake bg-intake rounded-3xl relative h-full flex flex-col items-center justify-center text-center ${
+      className={`kc-hero-intake bg-intake text-intake-ink rounded-3xl relative h-full flex flex-col items-center justify-center text-center ${
         ultraMinimal ? 'min-h-[88px] pt-7 pb-6 px-3' : 'min-h-[114px] pt-9 pb-7 px-3.5 sm:px-4'
       }`}
     >
@@ -76,7 +76,7 @@ export const BurnedCard: React.FC<{ compact?: boolean }> = ({ compact = false })
     <div
       role="group"
       aria-label={`${t.energy.expenditure}: ${formatKcal(currentExpenditure.totalExpenditure)} kcal`}
-      className={`kc-hero-burned bg-activity rounded-3xl relative h-full flex flex-col items-center justify-center text-center ${
+      className={`kc-hero-burned bg-activity text-activity-ink rounded-3xl relative h-full flex flex-col items-center justify-center text-center ${
         ultraMinimal ? 'min-h-[88px] pt-7 pb-6 px-3' : 'min-h-[114px] pt-9 pb-7 px-3.5 sm:px-4'
       }`}
     >

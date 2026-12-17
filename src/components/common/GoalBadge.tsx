@@ -153,9 +153,7 @@ export function TileGoalOverlay({
           ultraMinimal ? 'bottom-[11px] right-3.5 text-[10px]' : 'bottom-[15px] right-[18px] text-[11px]'
         } inline-flex ${
           ultraMinimal ? 'max-w-[calc(100%-28px)]' : 'max-w-[calc(100%-36px)]'
-        } items-center gap-1 whitespace-nowrap font-bold tabular-nums leading-none ${
-          isMinReached || isMaxExceeded ? '' : 'opacity-[0.78]'
-        }`}
+        } items-center gap-1 whitespace-nowrap font-bold tabular-nums leading-none`}
       >
         {isMinReached && <CircleCheck size={14} stroke="currentColor" strokeWidth={2.2} className="shrink-0" aria-hidden="true" />}
         {isMaxExceeded && <AlertTriangle size={14} stroke="currentColor" strokeWidth={2.2} className="shrink-0" aria-hidden="true" />}

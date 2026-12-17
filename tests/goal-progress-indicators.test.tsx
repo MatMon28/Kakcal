@@ -65,6 +65,14 @@ describe('Today goal & limit progress indicators', () => {
     const progressReadout = container.querySelector('[data-goal-readout="progress"]');
     expect(progressReadout).not.toBeNull();
     expect(progressReadout?.textContent).toContain('/ 5');
+    expect(progressReadout?.className).not.toContain('opacity-[0.78]');
+
+    // Summary tile containers set explicit Classic ink classes so Dark / Lite-Dark never inherit light body text
+    expect(container.querySelector('.kc-hero-intake')?.className).toContain('text-intake-ink');
+    expect(container.querySelector('.kc-hero-burned')?.className).toContain('text-activity-ink');
+    expect(container.querySelector('.kc-macro-carbs')?.className).toContain('text-[#1A4670]');
+    expect(container.querySelector('.kc-macro-protein')?.className).toContain('text-[#7D4E14]');
+    expect(container.querySelector('.kc-macro-fat')?.className).toContain('text-[#523A8C]');
 
     // Fiber objective reached: 30 / 25g with inline icon
     const reachedReadout = container.querySelector('[data-goal-readout="reached"]');

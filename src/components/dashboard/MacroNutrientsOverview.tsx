@@ -26,7 +26,7 @@ export const MacroCard: React.FC<{ macro: MacroKey }> = ({ macro }) => {
       role="group"
       aria-label={`${t.macros[macro]}: ${grams} g`}
       title={t.macros[macro]}
-      className={`${tone.card} rounded-3xl relative text-center h-full min-w-0 flex flex-col items-center justify-center ${
+      className={`${tone.card} ${tone.label} rounded-3xl relative text-center h-full min-w-0 flex flex-col items-center justify-center ${
         ultraMinimal ? 'min-h-[88px] pt-4 pb-6 px-2.5' : 'min-h-[116px] pt-8 pb-7 px-2.5 sm:px-3.5'
       }`}
     >

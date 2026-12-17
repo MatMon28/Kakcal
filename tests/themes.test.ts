@@ -289,5 +289,23 @@ describe('Cross-style consistency and WCAG contrast guards', () => {
       expect(cardsCss, action).toContain(`[data-dock-action="${action}"]`);
     }
     expect(cardsCss).not.toContain('border-color: var(--nav-active-bg');
+
+    // Pop chromatic --ring-fill tokens also drive reached/exceeded goal readout text, so keep >= 4.5:1 AA
+    const chromeCss = read('themed-chrome.css');
+    const popCss = read('theme-pop.css');
+    const popRingPairs = [
+      ['.kc-hero-intake', '--intake-bg'],
+      ['.kc-hero-burned', '--burned-bg'],
+      ['.kc-macro-carbs', '--carbs-bg'],
+      ['.kc-macro-protein', '--protein-bg'],
+      ['.kc-macro-fat', '--fat-bg'],
+    ] as const;
+    for (const [sel, bgTok] of popRingPairs) {
+      const ringMatch = chromeCss.match(new RegExp(`html\\[data-style="pop"\\]\\s*${sel.replace('.', '\\.')}\\s*\\{[^}]*--ring-fill:\\s*(#[0-9a-fA-F]{6})`));
+      const bgMatch = popCss.match(new RegExp(`${bgTok}:\\s*(#[0-9a-fA-F]{6})`));
+      expect(ringMatch, `pop ${sel} --ring-fill`).not.toBeNull();
+      expect(bgMatch, `pop ${bgTok}`).not.toBeNull();
+      expect(contrastRatio(ringMatch![1], bgMatch![1]), `pop ${sel} ring-fill contrast`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
